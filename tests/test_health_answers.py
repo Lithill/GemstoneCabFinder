@@ -5,9 +5,9 @@ from favourite_feed.health_answers import QUESTIONS, validate_entry
 
 
 class SymptomAnswerTests(unittest.TestCase):
-    # Check the expected 42 questions and eight answer types.
+    # Check the expected 42 questions and nine answer types.
     def test_all_current_question_types_are_covered(self):
-        self.assertEqual(set(QUESTIONS.values()), {"yesno", "period", "date", "severity", "sleep", "uti", "libido", "weight"})
+        self.assertEqual(set(QUESTIONS.values()), {"yesno", "social", "period", "date", "severity", "sleep", "uti", "libido", "weight"})
         self.assertEqual(len(QUESTIONS), 42)
 
     # Validate examples of every answer type and ensure the returned answer is a separate object.
@@ -20,6 +20,9 @@ class SymptomAnswerTests(unittest.TestCase):
             ("Did you have a nap today?", {"answer": "No"}),
             ("Did you socialise yesterday?", {"answer": "Yes"}),
             ("Did you socialise yesterday?", {"answer": "No"}),
+            ("Did you socialise yesterday?", {"answer": "Online"}),
+            ("Did you socialise yesterday?", {"answer": "In person"}),
+            ("Did you socialise yesterday?", {"answer": "Both"}),
             ("Did you work today?", {"answer": "Yes"}),
             ("Did you work today?", {"answer": "No"}),
             ("Light sensitivity", {"answer": "None"}),
