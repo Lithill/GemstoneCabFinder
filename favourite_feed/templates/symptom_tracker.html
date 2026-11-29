@@ -126,6 +126,15 @@
 <button type="button" id="personal-insights-refresh">Refresh personal insights</button>
 <p id="personal-insights-status" role="status"></p>
 <div id="personal-insights-results"></div>
+<h3>Socialising, work &amp; overload patterns</h3>
+<p>Compare recorded symptoms after different types of socialising or work. Socialising is aligned to the actual previous day, not the diary date.</p>
+<label for="social-factor">Compare</label><select id="social-factor"><option value="social">Socialising</option><option value="work">Working</option></select>
+<label for="social-symptom">Symptom</label><select id="social-symptom"><option>Light sensitivity</option><option>Fatigue / lacking in energy</option><option>Shutdowns</option><option>Meltdowns</option><option>Brain fog</option><option>Difficulty concentrating / loss of concentration</option></select>
+<label for="social-days">Look back</label><select id="social-days"><option>30</option><option>60</option><option>90</option></select>
+<label for="social-lag">Timing after activity</label><select id="social-lag"><option value="0">Same day</option><option value="1" selected>Next day</option><option value="2">Two days later</option><option value="3">Three days later</option></select>
+<button type="button" id="social-load">Compare patterns</button>
+<p id="social-status" role="status"></p><div id="social-results"></div>
+<p>Missing answers are excluded. Earlier Yes answers have unspecified socialising type. Differences may reflect other factors, including symptoms influencing activity. These comparisons do not diagnose autistic burnout.</p>
 <h3>Exercise associations</h3>
 <label for="exercise-range">Look back</label><select id="exercise-range"><option>30</option><option>60</option><option>90</option></select>
 <label for="exercise-lag">Symptom timing</label><select id="exercise-lag"><option value="0">Same day</option><option value="1">Next day</option><option value="2">Two days later</option><option value="3">Three days later</option></select>
@@ -175,4 +184,5 @@
 {% if storage_staging %}<script src="{{ url_for('static',filename='health_review.js') }}" defer></script>{% endif %}
 {% if storage_staging %}<script src="{{ url_for('static',filename='health_combined.js') }}" defer></script>{% endif %}
 {% if storage_staging %}<script src="{{ url_for('static',filename='health_long_trends.js') }}" defer></script>{% endif %}
+{% if storage_staging %}<script src="{{ url_for('static',filename='health_social_patterns.js') }}" defer></script>{% endif %}
 </body></html>
