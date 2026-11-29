@@ -3,7 +3,7 @@
 // Define question categories and input types; names and answer formats must agree with the server's validation rules.
 const groups = [
   {name:"Daily questions",items:[
-    ["Hot flushes","yesno"],["Night sweats","yesno"],["Did you drink alcohol yesterday?","yesno"],["Did you have a nap today?","yesno"],["Did you socialise yesterday?","yesno"],["Did you work today?","yesno"]
+    ["Hot flushes","yesno"],["Night sweats","yesno"],["Did you drink alcohol yesterday?","yesno"],["Did you have a nap today?","yesno"],["Did you socialise yesterday?","social"],["Did you work today?","yesno"]
   ]},
   {name:"Periods and bleeding",items:[
     ["Period / bleeding today","period"],["Period start or end date","date"],["Cycle changes or irregular periods","severity"],["Heavy bleeding or flooding","severity"]
@@ -63,6 +63,7 @@ function fields(parent,q){
   parent.replaceChildren();
   const inputs={};
   if(q.type==="yesno") inputs.answer=field(parent,["Did you drink alcohol yesterday?","Did you socialise yesterday?"].includes(q.name)?"Day before selected diary date":"Today",null,[["","Not answered"],["Yes","Yes"],["No","No"]]);
+  else if(q.type==="social") inputs.answer=field(parent,"Day before selected diary date",null,[["","Not answered"],["No","No socialising"],["Online","Online"],["In person","In person"],["Both","Both online and in person"],["Yes","Yes — type unspecified"]]);
   else if(q.type==="period"){
     inputs.answer=field(parent,"Bleeding today",null,[["","Not recorded"],["None","None"],["Period","Period"],["Spotting","Spotting"],["Unexpected","Unexpected bleeding"]]);
     inputs.flow=field(parent,"Flow",null,[["","Not recorded"],["Light","Light"],["Medium","Medium"],["Heavy","Heavy"],["Flooding","Flooding"]]);
@@ -176,7 +177,7 @@ function guidedAdvance(){
 }
 function guidedAutoAdvance(q){
   // Multi-part questions need a deliberate Next tap so other fields aren't skipped.
-  if(!["yesno","severity"].includes(q.type))return;
+  if(!["yesno","severity","social"].includes(q.type))return;
   const answerGroup=$("guided-fields").querySelector(".tracker-radio-group");
   if(!answerGroup)return;
   answerGroup.addEventListener("change",event=>{
@@ -214,7 +215,7 @@ function showStep(){
       }
     });
   }
-  if(["yesno","severity"].includes(q.type)){
+  if(["yesno","severity","social"].includes(q.type)){
     const notesField=current.notes.closest(".tracker-field");
     const hasNotes=Boolean(current.notes.value);
     notesField.hidden=!hasNotes;
