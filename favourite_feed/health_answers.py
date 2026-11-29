@@ -11,7 +11,7 @@ QUESTIONS = {
     "Hot flushes": "yesno", "Night sweats": "yesno",
     "Did you drink alcohol yesterday?": "yesno",
     "Did you have a nap today?": "yesno",
-    "Did you socialise yesterday?": "yesno",
+    "Did you socialise yesterday?": "social",
     "Did you work today?": "yesno",
     "Period / bleeding today": "period",
     "Period start or end date": "date",
@@ -43,6 +43,7 @@ QUESTIONS = {
 # Define the exact permitted text answers for each choice-based question type.
 CHOICES = {
     "yesno": {"Yes", "No"},
+    "social": {"Yes", "No", "Online", "In person", "Both"},  # Yes retains legacy unspecified interaction.
     "severity": {"None", "Mild", "Moderate", "Severe"},
     "period": {"None", "Period", "Spotting", "Unexpected"},
     "sleep": {"None", "Mild", "Moderate", "Severe"},
