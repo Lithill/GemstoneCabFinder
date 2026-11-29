@@ -23,7 +23,7 @@ class HealthQuestionContractTests(unittest.TestCase):
         end = source.index("const questions=", start)
         declaration = source[start:end]
         browser_questions = re.findall(
-            r'\[\s*"([^"\\]+)"\s*,\s*"(yesno|period|date|severity|sleep|uti|libido|weight)"\s*\]',
+            r'\[\s*"([^"\\]+)"\s*,\s*"(yesno|social|period|date|severity|sleep|uti|libido|weight)"\s*\]',
             declaration,
         )
         self.assertEqual(len(browser_questions), 42)
