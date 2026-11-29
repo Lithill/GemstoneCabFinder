@@ -383,3 +383,14 @@ def register_staging_api(app):
     if os.environ.get("HEALTH_STAGING_STORAGE_ENABLED") != "1":
         return
     app.register_blueprint(health_api)
+
+
+@health_api.get("/social-patterns/<int:days>/<int:lag>/<factor>")
+def social_patterns(days, lag, factor):
+    from favourite_feed.health_social_patterns import FACTORS, compare
+    symptom = request.args.get("symptom", "Light sensitivity")
+    if days not in (30, 60, 90) or lag not in (0, 1, 2, 3) or factor not in FACTORS or QUESTIONS.get(symptom) not in ("severity", "sleep"):
+        abort(400)
+    path = _vault_path()
+    return jsonify(compare(date.today(), days, lag, factor, symptom,
+                           lambda d: read_diary_offline(d, path=path)))
