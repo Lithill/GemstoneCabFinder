@@ -32,7 +32,10 @@ go.onclick=async()=>{
  // Request one discovery step at a time, awaiting each result before continuing.
  while(running){
  const r=await fetch('/discover',{method:'POST',body:new URLSearchParams({operation:'step'}),cache:'no-store'});
- if(!r.ok)throw Error('Search paused; retry later.');
+ if(!r.ok){
+   const data=await r.json().catch(()=>({}));
+   throw Error((data.error || 'Search request failed')+' (HTTP '+r.status+'). Progress saved; use Continue search to retry.');
+ }
  const data=await r.json();
  status.textContent=data.message;
  // Reload the review list when the server reports completion or no active run.
@@ -44,4 +47,6 @@ go.onclick=async()=>{
 };
 // Stop issuing new steps after the current request finishes; this pauses the browser loop, not the persisted server run.
 pause.onclick=()=>{running=false;pause.disabled=true;status.textContent='Pausing after current request. Reload to see newly found shops.';};
+// A newly started search begins automatically; ordinary page visits remain paused.
+if(document.getElementById('search-auto-start'))go.click();
 })();
