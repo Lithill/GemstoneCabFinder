@@ -168,7 +168,11 @@ function guidedAdvance(){
   const answer=current.answer.value;
   add(collect(question,current));
   step++;
-  // Keep every daily question available, even on days without bleeding.
+  // No bleeding today: omit the remaining period questions from this draft.
+  if(question.type==="period"&&answer==="None"){
+    removePeriodDetails();
+    while(step<questions.length&&questions[step].category==="Periods and bleeding")step++;
+  }
   showStep();
 }
 function guidedAutoAdvance(q){
@@ -232,6 +236,10 @@ $("quick-exit").addEventListener("click",()=>showMode(null));
 $("guided-back").addEventListener("click",()=>{
   if(step>0){
     step--;
+    // Return to period status when the remaining period questions were skipped.
+    if(questions[step].category==="Periods and bleeding"&&diary.some(item=>item.name==="Period / bleeding today"&&item.answer==="None")){
+      step=questions.findIndex(q=>q.type==="period");
+    }
     showStep();
   }
 });
