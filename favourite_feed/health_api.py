@@ -417,8 +417,31 @@ def chart_series():
     if not 0 <= (end-start).days < 366 or end > date.today():
         abort(400)
     path = _vault_path()
-    return jsonify(rows=chart_data(start, end, names,
-        lambda day: get_many_validated(day, names, path=path)))
+    rows = chart_data(start, end, names,
+        lambda day: get_many_validated(day, names, path=path))
+    if request.args.get("overlays") == "1":
+        from favourite_feed.health_choice_patterns import DAILY
+        from favourite_feed.health_exercise import KEY
+        from favourite_feed.health_ongoing import KEY_DAY, KEY_QUESTION
+        from favourite_feed.health_vault import get
+        items = (get(KEY_DAY, KEY_QUESTION, path=path) or {}).get("items", [])
+        # Read each diary date once for the activity lanes, including yesterday's retrospective answers.
+        from functools import lru_cache
+        @lru_cache(maxsize=2)
+        def activity(day):
+            return get_many_validated(day, [q for q, shift in DAILY.values()], path=path)
+        for row in rows:
+            day = date.fromisoformat(row["day"])
+            marks = {}
+            for label, (question, shift) in DAILY.items():
+                recorded = day + timedelta(days=shift)
+                if recorded <= date.today():
+                    marks[label] = activity(recorded.isoformat()).get(question, {}).get("answer")
+            log = get(row["day"], KEY, path=path)
+            marks["Exercise"] = "Rest" if log and log["rest"] else str(sum(s["minutes"] for s in log["sessions"]))+" min" if log and log["sessions"] else None
+            marks["Medication / supplement changes"] = "; ".join(item["name"]+" — "+event["status"] for item in items if item["category"] in ("Medication", "Supplement") for event in item["history"] if event["day"] == row["day"]) or None
+            row["overlays"] = marks
+    return jsonify(rows=rows)
 
 
 @health_api.get("/choice-patterns/<int:days>/<int:lag>")
