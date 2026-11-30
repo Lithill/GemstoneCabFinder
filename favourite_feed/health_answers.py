@@ -38,10 +38,21 @@ QUESTIONS = {
     "UTI episode / recurrent UTIs": "uti",
     "Sex drive / low libido / fluctuations": "libido",
     "Weight measurement": "weight",
+    "Joint stiffness": "severity",
+    "Did you wake up refreshed?": "yesno",
+    "Overall mood": "mood",
+    "Stress levels": "severity",
+    "Feeling socially connected": "connection",
+    "Noise sensitivity": "severity",
+    "Need for solitude": "severity",
+    "Difficulty managing everyday activities": "severity",
+    "Time spent outdoors": "minutes",
 }
 
 # Define the exact permitted text answers for each choice-based question type.
 CHOICES = {
+    "mood": {"Very low", "Low", "Neutral", "Good", "Very good"},
+    "connection": {"Not at all", "Slightly", "Moderately", "Very"},
     "yesno": {"Yes", "No"},
     "social": {"Yes", "No", "Online", "In person", "Both"},  # Yes retains legacy unspecified interaction.
     "severity": {"None", "Mild", "Moderate", "Severe"},
@@ -85,6 +96,9 @@ def validate_entry(day, question, answer):
         except ValueError as exc:
             raise ValueError("Invalid period event date.") from exc
     # Require a finite positive numeric weight; booleans are not measurements.
+    elif kind == "minutes":
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or not 0 <= value <= 1440:
+            raise ValueError("Invalid outdoor duration.")
     elif kind == "weight":
         if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or not 0 < value < 1000:
             raise ValueError("Invalid weight.")
