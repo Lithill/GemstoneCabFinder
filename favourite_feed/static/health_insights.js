@@ -74,6 +74,12 @@
         if (!log.sessions.length) return ["", "Exercise not recorded"];
         return [String(log.sessions.reduce((n,s)=>n+s.minutes,0)), log.sessions.map(s=>s.activity+" "+s.minutes+" min ("+s.intensity+")").join("; ")];
       }],
+      ["Daily exercise", d => {
+        const e=d.daily_exercise;
+        if(!e)return ["","Daily exercise not recorded"];
+        if(e.answer==="No")return ["N","No exercise"];
+        return ["Y",e.extras.map(x=>x.replace(/^detail: /,"")).join(", ")||"Exercise"];
+      }],
       ["Bleeding", d => [({None:"–",Period:"P",Spotting:"S",Unexpected:"U"})[d.period] || "", d.period===null?"Bleeding not recorded":d.period]],
       ["Changes", d => [d.changes.length?String(d.changes.length):"",d.changes.map(e=>e.name+" — "+e.status+" "+e.dose).join("; ")]]
     ];
@@ -100,6 +106,7 @@
     for(const [date,d] of Object.entries(context).sort((a,b)=>a[0].localeCompare(b[0]))){
       const lines=[];
       if(d.exercise)lines.push(contextRows[0][1](d)[1]);
+      if(d.daily_exercise)lines.push("Daily exercise: "+contextRows[1][1](d)[1]);
       if(d.period&&d.period!=="None")lines.push("Bleeding: "+d.period);
       for(const e of d.changes)lines.push(e.name+" — "+e.status+" "+e.dose);
       if(lines.length){const block=add(detailBox,"details","");add(block,"summary",date+" · "+lines.length+" recorded item(s)");for(const line of lines)add(block,"p",line);}
