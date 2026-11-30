@@ -334,7 +334,8 @@ def read_month(month):
         log = get(day, KEY, path=path)
         period = next((e["answer"] for e in entries if e["name"] == "Period / bleeding today"), None)
         changes = [{"name": item["name"], **event} for item in items for event in item["history"] if event["day"] == day]
-        timeline[day] = {"exercise": log, "period": period, "changes": changes}
+        daily_exercise = next((e for e in entries if e["name"] == "Did you exercise today?"), None)
+        timeline[day] = {"daily_exercise": daily_exercise, "exercise": log, "period": period, "changes": changes}
     # Include the latest effective ongoing-factor event at the beginning of the month.
     baseline = [{"name": item["name"], **event} for item in items
                 for event in [effective(item, first.isoformat())] if event is not None]
@@ -436,7 +437,8 @@ def chart_series():
             for label, (question, shift) in DAILY.items():
                 recorded = day + timedelta(days=shift)
                 if recorded <= date.today():
-                    marks[label] = activity(recorded.isoformat()).get(question, {}).get("answer")
+                    entry = activity(recorded.isoformat()).get(question, {})
+                    marks[label] = entry.get("detail") if label == "Daily exercise" and entry.get("answer") == "Yes" else entry.get("answer")
             log = get(row["day"], KEY, path=path)
             marks["Exercise"] = "Rest" if log and log["rest"] else str(sum(s["minutes"] for s in log["sessions"]))+" min" if log and log["sessions"] else None
             marks["Medication / supplement changes"] = "; ".join(item["name"]+" — "+event["status"] for item in items if item["category"] in ("Medication", "Supplement") for event in item["history"] if event["day"] == row["day"]) or None
