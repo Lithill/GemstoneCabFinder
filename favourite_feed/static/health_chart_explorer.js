@@ -59,14 +59,24 @@
      }
    }
  }
- for(const control of [q,second,start,end,range])control.addEventListener("change",()=>{seq++;results.replaceChildren();status.textContent="Select Show chart to update.";});
+ for(const control of [q,second,start,end,range,el("chart-overlays")])control.addEventListener("change",()=>{seq++;results.replaceChildren();status.textContent="Select Show chart to update.";});
  el("chart-load").addEventListener("click",async()=>{
    await init();if(!ready)return;
    const ticket=++seq,names=[q.value];if(!second.disabled&&second.value&&second.value!==q.value)names.push(second.value);
    results.replaceChildren();status.textContent="Loading recorded answers…";
-   try{const params=new URLSearchParams({start:start.value,end:end.value});names.forEach(n=>params.append("question",n));
+   try{const params=new URLSearchParams({start:start.value,end:end.value,overlays:el("chart-overlays").checked?"1":"0"});names.forEach(n=>params.append("question",n));
      const r=await fetch("/private-health-api/chart-data?"+params,{cache:"no-store"});if(!r.ok)throw Error();const data=await r.json();if(ticket!==seq)return;
      render(data.rows,names);if(types[names[0]]==="sleep")render(data.rows,[names[0]],true);
+     if(data.rows.some(r=>r.overlays)){
+       add(results,"h3","Activity timeline — actual activity dates");
+       const table=add(results,"table","");table.className="insight-plot";
+       const head=table.insertRow();add(head,"th","Factor");for(const row of data.rows)add(head,"th",row.day.slice(5));
+       for(const factor of ["Work","Socialising","Nap","Alcohol","Bleeding","Exercise","Medication / supplement changes"]){
+         const tr=table.insertRow();add(tr,"th",factor);
+         for(const row of data.rows){const value=row.overlays?.[factor];const cell=tr.insertCell();cell.textContent=value??"—";cell.title=row.day+": "+(value??(factor==="Medication / supplement changes"?"No recorded change":"Not recorded"));if(value&&value!=="No"&&value!=="None")cell.className="insight-point";}
+       }
+       add(results,"p","Dash means not recorded, or no recorded medication change. No and None are explicit answers.");
+     }
      status.textContent="Recorded answers only. Scroll across longer charts.";
    }catch(_){if(ticket===seq)status.textContent="Could not load chart. Check dates (maximum 366 days, ending today or earlier).";}
  });
