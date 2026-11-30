@@ -5,14 +5,16 @@ from favourite_feed.health_answers import QUESTIONS, validate_entry
 
 
 class SymptomAnswerTests(unittest.TestCase):
-    # Check the expected 51 questions and twelve answer types.
+    # Check the expected 52 questions and thirteen answer types.
     def test_all_current_question_types_are_covered(self):
-        self.assertEqual(set(QUESTIONS.values()), {"yesno", "social", "period", "date", "severity", "sleep", "uti", "libido", "weight", "mood", "connection", "minutes"})
-        self.assertEqual(len(QUESTIONS), 51)
+        self.assertEqual(set(QUESTIONS.values()), {"yesno", "social", "period", "date", "severity", "sleep", "uti", "libido", "weight", "mood", "connection", "minutes", "exercise"})
+        self.assertEqual(len(QUESTIONS), 52)
 
     # Validate examples of every answer type and ensure the returned answer is a separate object.
     def test_valid_answers_are_canonical_and_do_not_mutate_input(self):
         samples = [
+            ("Did you exercise today?", {"answer": "No"}),
+            ("Did you exercise today?", {"answer": "Yes", "detail": "Running, Swimming"}),
             ("Joint stiffness", {"answer": "Mild"}),
             ("Did you wake up refreshed?", {"answer": "No"}),
             ("Overall mood", {"answer": "Very good"}),
@@ -58,6 +60,9 @@ class SymptomAnswerTests(unittest.TestCase):
     # Reject unknown questions, unsupported fields, invalid choices and out-of-range or nonfinite numbers.
     def test_invalid_answers_fail_closed(self):
         samples = [
+            ("Did you exercise today?", {"answer": "Yes"}),
+            ("Did you exercise today?", {"answer": "No", "detail": "Running"}),
+            ("Did you exercise today?", {"answer": "Yes", "detail": "Invalid"}),
             ("Time spent outdoors", {"answer": -1}),
             ("Time spent outdoors", {"answer": 1441}),
             ("Time spent outdoors", {"answer": True}),
