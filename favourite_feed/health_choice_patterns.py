@@ -26,6 +26,23 @@ def compare_choices(today, days, lag, symptom, read_day, read_exercise):
     factors += [(q, q, 0) for q, kind in QUESTIONS.items()
                 if kind in ("severity", "sleep") and q != symptom]
     rows = []
+    # Compare each selected activity against explicit non-exercise days; mixed days can contribute to multiple groups.
+    exercise_groups = {}
+    for offset in range(days):
+        outcome = today - timedelta(days=offset)
+        rating = answers(outcome).get(symptom, {}).get("answer")
+        entry = answers(outcome - timedelta(days=lag)).get("Did you exercise today?", {})
+        if rating not in SCORES:
+            continue
+        labels = ["No exercise"] if entry.get("answer") == "No" else entry.get("detail", "").split(", ") if entry.get("answer") == "Yes" else []
+        for label in labels:
+            if label:
+                exercise_groups.setdefault(label, []).append(SCORES[rating])
+    for label in ("Running", "Weight training", "Swimming", "Other"):
+        a, b = exercise_groups.get("No exercise", []), exercise_groups.get(label, [])
+        if b:
+            rows.append({"factor": "Daily exercise type", "baseline": "No exercise", "group": label,
+                         "a": mean(a) if a else None, "b": mean(b), "a_n": len(a), "b_n": len(b)})
     for label, question, shift in factors:
         groups = {}
         for offset in range(days):
