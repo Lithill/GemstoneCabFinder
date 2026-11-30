@@ -9,9 +9,10 @@ def setup(conn):
 
 def remove_shop(sid, confirmation):
     with connect_database() as conn:
+        # Start the transaction before setup, which writes default discovery settings.
+        conn.execute("BEGIN IMMEDIATE")
         discovery.setup(conn)
         setup(conn)
-        conn.execute("BEGIN IMMEDIATE")
         shop = conn.execute("SELECT shop_name FROM monitored_shops WHERE shop_id=?", (sid,)).fetchone()
         if not shop or confirmation != shop["shop_name"]:
             raise ValueError("Enter the exact shop name to confirm removal.")
