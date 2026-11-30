@@ -2,7 +2,7 @@
 // Prototype only. Entries are held in JavaScript memory and never transmitted or persisted.
 // Define question categories and input types; names and answer formats must agree with the server's validation rules.
 const groups = [
-  {name:"Daily activities & lifestyle",items:[["Did you drink alcohol yesterday?","yesno"],["Did you socialise yesterday?","social"],["Did you work today?","yesno"],["Time spent outdoors","minutes"]]},
+  {name:"Daily activities & lifestyle",items:[["Did you drink alcohol yesterday?","yesno"],["Did you socialise yesterday?","social"],["Did you work today?","yesno"],["Did you exercise today?","exercise"],["Time spent outdoors","minutes"]]},
   {name:"Sleep & rest",items:[["Difficulty sleeping / insomnia","sleep"],["Did you wake up refreshed?","yesno"],["Did you have a nap today?","yesno"]]},
   {name:"Energy & recovery",items:[["Fatigue / lacking in energy","severity"],["Need for solitude","severity"]]},
   {name:"Thinking & memory",items:[["Brain fog","severity"],["Difficulty concentrating / loss of concentration","severity"]]},
@@ -56,6 +56,21 @@ function fields(parent,q){
   parent.replaceChildren();
   const inputs={};
   if(q.type==="yesno") inputs.answer=field(parent,["Did you drink alcohol yesterday?","Did you socialise yesterday?"].includes(q.name)?"Day before selected diary date":"Today",null,[["","Not answered"],["Yes","Yes"],["No","No"]]);
+  else if(q.type==="exercise"){
+    inputs.answer=field(parent,"Today",null,[["","Not answered"],["Yes","Yes"],["No","No"]]);
+    const group=el("fieldset",{className:"tracker-radio-group"},parent);
+    el("legend",{text:"Exercise types — select all that apply"},group);
+    const boxes=["Running","Weight training","Swimming","Other"].map(value=>{
+      const label=el("label",{className:"tracker-radio-option"},group);
+      const box=el("input",{type:"checkbox",value},label);
+      el("span",{text:value},label);return box;
+    });
+    inputs.detail={get value(){return inputs.answer.value==="Yes"?boxes.filter(b=>b.checked).map(b=>b.value).join(", "):"";},set value(v){boxes.forEach(b=>{b.checked=v.split(", ").includes(b.value);});}};
+    const sync=()=>{group.hidden=inputs.answer.value!=="Yes";};
+    const answerGroup=parent.querySelector(".tracker-radio-group");
+    answerGroup.addEventListener("change",sync);
+    inputs.syncExercise=sync;sync();
+  }
   else if(q.type==="social") inputs.answer=field(parent,"Day before selected diary date",null,[["","Not answered"],["No","No socialising"],["Online","Online"],["In person","In person"],["Both","Both online and in person"],["Yes","Yes — type unspecified"]]);
   else if(q.type==="mood"||q.type==="connection"){
     const choices=q.type==="mood"?["Very low","Low","Neutral","Good","Very good"]:["Not at all","Slightly","Moderately","Very"];
@@ -91,7 +106,7 @@ function fields(parent,q){
 function collect(q,inputs){
   const answer=inputs.answer.value.trim();
   if(!answer)return null;
-  const extras=Object.entries(inputs).filter(([key])=>key!=="answer"&&key!=="notes").map(([key,input])=>input.value.trim()?key+": "+input.value.trim():"").filter(Boolean);
+  const extras=Object.entries(inputs).filter(([key])=>key!=="answer"&&key!=="notes"&&key!=="syncExercise").map(([key,input])=>input.value.trim()?key+": "+input.value.trim():"").filter(Boolean);
   return {name:q.name,answer,extras,notes:inputs.notes.value.trim()};
 }
 // Replace an existing answer to the same question rather than adding a duplicate.
@@ -115,6 +130,7 @@ function prefill(q,inputs){
     if(inputs[key])inputs[key].value=value;
   }
   inputs.notes.value=saved.notes||"";
+  if(inputs.syncExercise)inputs.syncExercise();
 }
 // Remove other period answers from the local draft only; this does not delete stored answers.
 function removePeriodDetails(){
@@ -166,6 +182,7 @@ function guidedAdvance(){
   if(step>=questions.length)return;
   const question=questions[step];
   const answer=current.answer.value;
+  if(question.type==="exercise"&&answer==="Yes"&&!current.detail.value){alert("Select at least one exercise type.");return;}
   add(collect(question,current));
   step++;
   // No bleeding today: omit the remaining period questions from this draft.
@@ -207,6 +224,9 @@ function showStep(){
   $("guided-bar").max=questions.length;$("guided-bar").value=step+1;
   current=fields($("guided-fields"),q);
   prefill(q,current);
+  if(q.type==="exercise"){
+    $("guided-fields").querySelector(".tracker-radio-group").addEventListener("change",event=>{if(event.target.value==="No")guidedAdvance();});
+  }
   if(q.type==="period"){
     const answerGroup=$("guided-fields").querySelector(".tracker-radio-group");
     answerGroup.addEventListener("change",event=>{
@@ -279,6 +299,7 @@ function quickFields(){
 }
 $("quick-add").addEventListener("click",()=>{
   const [name,type]=groups[quickCategory].items[quickSymptom];
+  if(type==="exercise"&&current.answer.value==="Yes"&&!current.detail.value){alert("Select at least one exercise type.");return;}
   if(!add(collect({name,type},current))){alert("Choose a value before adding this entry.");return;}
   quickFields();
 });
@@ -290,7 +311,7 @@ $("quick-category").parentNode.insertBefore(finder,$("quick-category"));
 el("label",{for:"question-search",text:"Find any question"},finder);
 const search=el("input",{id:"question-search",type:"search",placeholder:"Search e.g. tired, headache, mood"},finder);
 const matches=el("div",{},finder);
-const aliases={"Fatigue / lacking in energy":"tired exhaustion burnout","Brain fog":"memory confusion cognition","Difficulty concentrating / loss of concentration":"focus attention","Hot flushes":"menopause heat","Night sweats":"menopause sweating","Fibromyalgia pain":"fibro aches muscle","Joint stiffness":"joint pain stiff","Depression / low mood":"sad mental health","Light sensitivity":"bright lights eyes","Noise sensitivity":"sound hearing sensory","Difficulty sleeping / insomnia":"awake sleep","Did you wake up refreshed?":"rested sleep","Difficulty managing everyday activities":"functioning tasks chores","Feeling socially connected":"lonely loneliness friends","Need for solitude":"alone quiet recovery","Time spent outdoors":"outside daylight sunshine","Heart palpitations":"heart racing","Migraines":"headache"};
+const aliases={"Did you exercise today?":"running weight training swimming workout gym fitness","Fatigue / lacking in energy":"tired exhaustion burnout","Brain fog":"memory confusion cognition","Difficulty concentrating / loss of concentration":"focus attention","Hot flushes":"menopause heat","Night sweats":"menopause sweating","Fibromyalgia pain":"fibro aches muscle","Joint stiffness":"joint pain stiff","Depression / low mood":"sad mental health","Light sensitivity":"bright lights eyes","Noise sensitivity":"sound hearing sensory","Difficulty sleeping / insomnia":"awake sleep","Did you wake up refreshed?":"rested sleep","Difficulty managing everyday activities":"functioning tasks chores","Feeling socially connected":"lonely loneliness friends","Need for solitude":"alone quiet recovery","Time spent outdoors":"outside daylight sunshine","Heart palpitations":"heart racing","Migraines":"headache"};
 function findQuestions(){
   matches.replaceChildren();
   const term=search.value.trim().toLowerCase();
