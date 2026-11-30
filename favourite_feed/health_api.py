@@ -419,3 +419,18 @@ def chart_series():
     path = _vault_path()
     return jsonify(rows=chart_data(start, end, names,
         lambda day: get_many_validated(day, names, path=path)))
+
+
+@health_api.get("/choice-patterns/<int:days>/<int:lag>")
+def choice_patterns(days, lag):
+    from favourite_feed.health_choice_patterns import compare_choices
+    from favourite_feed.health_entries import get_many_validated
+    from favourite_feed.health_exercise import KEY
+    from favourite_feed.health_vault import get
+    symptom = request.args.get("symptom", "Fatigue / lacking in energy")
+    if days not in (30, 60, 90) or lag not in (0, 1, 2, 3) or QUESTIONS.get(symptom) not in ("severity", "sleep"):
+        abort(400)
+    path = _vault_path()
+    return jsonify(rows=compare_choices(date.today(), days, lag, symptom,
+        lambda d: get_many_validated(d, QUESTIONS, path=path),
+        lambda d: get(d, KEY, path=path)))
