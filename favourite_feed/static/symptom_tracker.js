@@ -2,27 +2,20 @@
 // Prototype only. Entries are held in JavaScript memory and never transmitted or persisted.
 // Define question categories and input types; names and answer formats must agree with the server's validation rules.
 const groups = [
-  {name:"Daily questions",items:[
-    ["Hot flushes","yesno"],["Night sweats","yesno"],["Did you drink alcohol yesterday?","yesno"],["Did you have a nap today?","yesno"],["Did you socialise yesterday?","social"],["Did you work today?","yesno"]
-  ]},
-  {name:"Periods and bleeding",items:[
-    ["Period / bleeding today","period"],["Period start or end date","date"],["Cycle changes or irregular periods","severity"],["Heavy bleeding or flooding","severity"]
-  ]},
-  {name:"Mood and emotions",items:[
-    ["Anhedonia (loss of enjoyment)","severity"],["Anxiety / feeling tense or nervous","severity"],["Change to your mood / mood swings","severity"],["Crying spells","severity"],["Depression / low mood","severity"],["Irritability","severity"],["Lack of motivation","severity"],["Shutdowns","severity"],["Meltdowns","severity"],["Panic attacks","severity"],["Anger or angry outbursts","severity"]
-  ]},
-  {name:"Thinking, energy and sleep",items:[
-    ["Brain fog","severity"],["Difficulty concentrating / loss of concentration","severity"],["Fatigue / lacking in energy","severity"],["Difficulty sleeping / insomnia","sleep"]
-  ]},
-  {name:"Physical symptoms",items:[
-    ["Fibromyalgia pain","severity"],["Bloating","severity"],["Breathing difficulties","severity"],["Digestive problems","severity"],["Feeling dizzy or faint","severity"],["Headaches","severity"],["Light sensitivity","severity"],["Heartburn","severity"],["Heart palpitations","severity"],["Migraines","severity"],["Nausea","severity"],["Pins and needles / tingling hands or feet","severity"],["Sore breasts","severity"],["Tinnitus","severity"]
-  ]},
-  {name:"Urinary and sexual health",items:[
-    ["UTI episode / recurrent UTIs","uti"],["Sex drive / low libido / fluctuations","libido"]
-  ]},
-  {name:"Weight",items:[
-    ["Weight measurement","weight"]
-  ]}
+  {name:"Daily activities & lifestyle",items:[["Did you drink alcohol yesterday?","yesno"],["Did you socialise yesterday?","social"],["Did you work today?","yesno"],["Time spent outdoors","minutes"]]},
+  {name:"Sleep & rest",items:[["Difficulty sleeping / insomnia","sleep"],["Did you wake up refreshed?","yesno"],["Did you have a nap today?","yesno"]]},
+  {name:"Energy & recovery",items:[["Fatigue / lacking in energy","severity"],["Need for solitude","severity"]]},
+  {name:"Thinking & memory",items:[["Brain fog","severity"],["Difficulty concentrating / loss of concentration","severity"]]},
+  {name:"Mood & emotions",items:[["Overall mood","mood"],["Feeling socially connected","connection"],["Stress levels","severity"],["Anhedonia (loss of enjoyment)","severity"],["Anxiety / feeling tense or nervous","severity"],["Change to your mood / mood swings","severity"],["Crying spells","severity"],["Depression / low mood","severity"],["Irritability","severity"],["Lack of motivation","severity"],["Panic attacks","severity"],["Anger or angry outbursts","severity"]]},
+  {name:"Overload & daily functioning",items:[["Shutdowns","severity"],["Meltdowns","severity"],["Difficulty managing everyday activities","severity"]]},
+  {name:"Sensory symptoms",items:[["Light sensitivity","severity"],["Noise sensitivity","severity"],["Tinnitus","severity"]]},
+  {name:"Temperature & hormonal symptoms",items:[["Hot flushes","yesno"],["Night sweats","yesno"],["Sore breasts","severity"]]},
+  {name:"Periods and bleeding",items:[["Period / bleeding today","period"],["Period start or end date","date"],["Cycle changes or irregular periods","severity"],["Heavy bleeding or flooding","severity"]]},
+  {name:"Pain & discomfort",items:[["Fibromyalgia pain","severity"],["Joint stiffness","severity"],["Headaches","severity"],["Migraines","severity"]]},
+  {name:"Digestion",items:[["Bloating","severity"],["Digestive problems","severity"],["Heartburn","severity"],["Nausea","severity"]]},
+  {name:"Other physical symptoms",items:[["Breathing difficulties","severity"],["Feeling dizzy or faint","severity"],["Heart palpitations","severity"],["Pins and needles / tingling hands or feet","severity"]]},
+  {name:"Urinary and sexual health",items:[["UTI episode / recurrent UTIs","uti"],["Sex drive / low libido / fluctuations","libido"]]},
+  {name:"Body measurements",items:[["Weight measurement","weight"]]}
 ];
 // Flatten the categories into an ordered list for guided navigation.
 const questions=groups.flatMap(g=>g.items.map(([name,type])=>({name,type,category:g.name})));
@@ -64,6 +57,13 @@ function fields(parent,q){
   const inputs={};
   if(q.type==="yesno") inputs.answer=field(parent,["Did you drink alcohol yesterday?","Did you socialise yesterday?"].includes(q.name)?"Day before selected diary date":"Today",null,[["","Not answered"],["Yes","Yes"],["No","No"]]);
   else if(q.type==="social") inputs.answer=field(parent,"Day before selected diary date",null,[["","Not answered"],["No","No socialising"],["Online","Online"],["In person","In person"],["Both","Both online and in person"],["Yes","Yes — type unspecified"]]);
+  else if(q.type==="mood"||q.type==="connection"){
+    const choices=q.type==="mood"?["Very low","Low","Neutral","Good","Very good"]:["Not at all","Slightly","Moderately","Very"];
+    inputs.answer=field(parent,q.name,null,[["","Not recorded"],...choices.map(v=>[v,v])]);
+  }else if(q.type==="minutes"){
+    inputs.answer=field(parent,"Minutes outdoors (0 if none)","number");
+    inputs.answer.max="1440";
+  }
   else if(q.type==="period"){
     inputs.answer=field(parent,"Bleeding today",null,[["","Not recorded"],["None","None"],["Period","Period"],["Spotting","Spotting"],["Unexpected","Unexpected bleeding"]]);
     inputs.flow=field(parent,"Flow",null,[["","Not recorded"],["Light","Light"],["Medium","Medium"],["Heavy","Heavy"],["Flooding","Flooding"]]);
@@ -159,7 +159,7 @@ function showMode(mode){
   $("guided").hidden=mode!=="guided";
   $("quick").hidden=mode!=="quick";
   if(mode==="guided")showStep();
-  if(mode==="quick")quickFields();
+  if(mode==="quick")quickOptions();
 }
 // Collect the current answer and advance through the ordered questions.
 function guidedAdvance(){
@@ -168,16 +168,12 @@ function guidedAdvance(){
   const answer=current.answer.value;
   add(collect(question,current));
   step++;
-  // No bleeding today: omit all remaining period questions in this check-in.
-  if(question.type==="period"&&answer==="None"){
-    removePeriodDetails();
-    while(step<questions.length&&questions[step].category==="Periods and bleeding")step++;
-  }
+  // Keep every daily question available, even on days without bleeding.
   showStep();
 }
 function guidedAutoAdvance(q){
   // Multi-part questions need a deliberate Next tap so other fields aren't skipped.
-  if(!["yesno","severity","social"].includes(q.type))return;
+  if(!["yesno","severity","social","mood","connection"].includes(q.type))return;
   const answerGroup=$("guided-fields").querySelector(".tracker-radio-group");
   if(!answerGroup)return;
   answerGroup.addEventListener("change",event=>{
@@ -215,7 +211,7 @@ function showStep(){
       }
     });
   }
-  if(["yesno","severity","social"].includes(q.type)){
+  if(["yesno","severity","social","mood","connection"].includes(q.type)){
     const notesField=current.notes.closest(".tracker-field");
     const hasNotes=Boolean(current.notes.value);
     notesField.hidden=!hasNotes;
@@ -236,11 +232,6 @@ $("quick-exit").addEventListener("click",()=>showMode(null));
 $("guided-back").addEventListener("click",()=>{
   if(step>0){
     step--;
-    // After skipping the period section, Back returns to the period-status question.
-    if(questions[step].category==="Periods and bleeding"){
-      const firstPeriod=questions.findIndex(q=>q.type==="period");
-      if(firstPeriod>=0)step=firstPeriod;
-    }
     showStep();
   }
 });
@@ -285,4 +276,23 @@ $("quick-add").addEventListener("click",()=>{
 });
 // Clear the local draft only, without sending a deletion request.
 $("clear-diary").addEventListener("click",()=>{diary.length=0;renderDiary();});
+// Search all questions independently of their category, including common synonyms.
+const finder=el("div",{},$("quick-category").parentNode);
+$("quick-category").parentNode.insertBefore(finder,$("quick-category"));
+el("label",{for:"question-search",text:"Find any question"},finder);
+const search=el("input",{id:"question-search",type:"search",placeholder:"Search e.g. tired, headache, mood"},finder);
+const matches=el("div",{},finder);
+const aliases={"Fatigue / lacking in energy":"tired exhaustion burnout","Brain fog":"memory confusion cognition","Difficulty concentrating / loss of concentration":"focus attention","Hot flushes":"menopause heat","Night sweats":"menopause sweating","Fibromyalgia pain":"fibro aches muscle","Joint stiffness":"joint pain stiff","Depression / low mood":"sad mental health","Light sensitivity":"bright lights eyes","Noise sensitivity":"sound hearing sensory","Difficulty sleeping / insomnia":"awake sleep","Did you wake up refreshed?":"rested sleep","Difficulty managing everyday activities":"functioning tasks chores","Feeling socially connected":"lonely loneliness friends","Need for solitude":"alone quiet recovery","Time spent outdoors":"outside daylight sunshine","Heart palpitations":"heart racing","Migraines":"headache"};
+function findQuestions(){
+  matches.replaceChildren();
+  const term=search.value.trim().toLowerCase();
+  if(!term)return;
+  const found=questions.filter(q=>(q.name+" "+q.category+" "+(aliases[q.name]||"")).toLowerCase().includes(term)).sort((a,b)=>a.name.localeCompare(b.name));
+  if(!found.length)el("p",{text:"No matching questions"},matches);
+  for(const q of found){
+    const b=el("button",{type:"button",text:q.name+" — "+q.category},matches);
+    b.addEventListener("click",()=>{quickCategory=groups.findIndex(g=>g.name===q.category);quickSymptom=groups[quickCategory].items.findIndex(item=>item[0]===q.name);quickOptions();search.value="";matches.replaceChildren();$("quick-fields").scrollIntoView({block:"start"});});
+  }
+}
+search.addEventListener("input",findQuestions);
 quickOptions();renderDiary();
