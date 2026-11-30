@@ -42,6 +42,10 @@ def add_shop(value, *, expected_id=None):
             VALUES (?,?,?,?,?,?,1) ON CONFLICT(shop_id) DO NOTHING""",
             (sid,shop["shop_name"],"https://www.etsy.com/shop/"+name,now,now,now))
         created = bool(result.rowcount)
+        conn.execute("CREATE TABLE IF NOT EXISTS removed_shops (shop_id INTEGER PRIMARY KEY)")
+        if conn.execute("DELETE FROM removed_shops WHERE shop_id=?", (sid,)).rowcount:
+            conn.execute("UPDATE monitored_shops SET is_active=1,last_checked=?,baseline_at=? WHERE shop_id=?", (now,now,sid))
+            created = True
     return sid, created
 
 
