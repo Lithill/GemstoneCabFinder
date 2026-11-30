@@ -4,7 +4,7 @@
  const second=el("chart-second"), status=el("chart-status"), results=el("chart-results"), start=el("chart-start"), end=el("chart-end"), range=el("chart-range");
  let types={},seq=0,ready=false;
  const severity=["None","Mild","Moderate","Severe"];
- const categories={yesno:["No","Yes"],social:["No","Online","In person","Both","Yes"],period:["None","Period","Spotting","Unexpected"],uti:["None","Suspected","Confirmed","Symptoms","Resolved"],libido:["Low","Usual","Higher","Fluctuating"],date:["Start","End"]};
+ const categories={mood:["Very low","Low","Neutral","Good","Very good"],connection:["Not at all","Slightly","Moderately","Very"],yesno:["No","Yes"],social:["No","Online","In person","Both","Yes"],period:["None","Period","Spotting","Unexpected"],uti:["None","Suspected","Confirmed","Symptoms","Resolved"],libido:["Low","Usual","Higher","Fluctuating"],date:["Start","End"]};
  function add(parent,tag,text){const n=document.createElement(tag);n.textContent=text;parent.append(n);return n;}
  function svg(parent,tag,attrs){const n=document.createElementNS("http://www.w3.org/2000/svg",tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);parent.append(n);return n;}
  function localDate(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
@@ -31,7 +31,7 @@
    const low=levels?0:kind==="hours"?0:all.length?Math.floor(Math.min(...all)-.5):0;
    const high=levels?levels.length-1:kind==="hours"?24:all.length?Math.ceil(Math.max(...all)+.5):1;
    const width=Math.max(560,rows.length*14+125), left=105, bottom=190;
-   add(results,"h3",hours?"Hours slept":names.join(" / ")+(kind==="weight"?" (kg)":""));
+   add(results,"h3",hours?"Hours slept":names.join(" / ")+(kind==="weight"?" (kg)":kind==="minutes"?" (minutes)":""));
    const graph=svg(results,"svg",{viewBox:"0 0 "+width+" 230",width,role:"img","aria-label":names.join(" and ")+" daily chart"});
    const y=v=>bottom-(v-low)*155/(high-low||1),x=i=>left+i*(width-left-20)/Math.max(1,rows.length-1);
    const ticks=levels?levels.map((label,i)=>[i,label]):Array.from({length:5},(_,i)=>[low+(high-low)*i/4,(low+(high-low)*i/4).toFixed(1)]);
