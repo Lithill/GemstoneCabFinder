@@ -44,11 +44,11 @@ def _convert(entry):
                 raise ValueError("Invalid sleep hours.")
         result[key] = value
     # Convert weight text into a number before applying the weight validation rules.
-    if QUESTIONS[question] == "weight":
+    if QUESTIONS[question] in ("weight", "minutes"):
         try:
             result["answer"] = float(raw)
         except ValueError as exc:
-            raise ValueError("Invalid weight.") from exc
+            raise ValueError("Invalid numeric measurement.") from exc
         if not math.isfinite(result["answer"]):
             raise ValueError("Invalid weight.")
     return question, result
