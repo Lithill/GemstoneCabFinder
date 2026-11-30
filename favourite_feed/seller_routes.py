@@ -96,6 +96,10 @@ def register_seller_routes(app, refresh_lock):
                 if operation == "add":
                     sid, created = add_shop(request.form.get("shop",""))
                     message = "Shop added. Future listings will be monitored." if created else "Shop already exists; its monitoring status is unchanged."
+                elif operation == "remove":
+                    from favourite_feed.shop_removal import remove_shop
+                    count = remove_shop(int(request.form.get("shop_id","")), request.form.get("confirmation",""))
+                    message = f"Shop removed; {count} unseen stones deleted. Seen and favourite stones retained."
                 elif operation in ("pause","resume","import","import_all","etsy_confirm","etsy_unconfirm"):
                     sid = int(request.form.get("shop_id",""))
                     if operation in ("etsy_confirm","etsy_unconfirm"):
@@ -129,8 +133,10 @@ def register_seller_routes(app, refresh_lock):
             # Count saved listings for each seller and show active sellers before paused ones.
             from favourite_feed.etsy_favourite_status import setup
             setup(conn)
+            from favourite_feed.shop_removal import setup as setup_removed
+            setup_removed(conn)
             shops = conn.execute("""SELECT s.*, EXISTS(SELECT 1 FROM etsy_favourite_confirmations e WHERE e.shop_id=s.shop_id) AS etsy_confirmed, (SELECT COUNT(*) FROM listings l WHERE l.shop_id=s.shop_id) AS listing_count
-                FROM monitored_shops s ORDER BY etsy_confirmed, is_active DESC, shop_name COLLATE NOCASE""").fetchall()
+                FROM monitored_shops s WHERE NOT EXISTS (SELECT 1 FROM removed_shops r WHERE r.shop_id=s.shop_id) ORDER BY etsy_confirmed, is_active DESC, shop_name COLLATE NOCASE""").fetchall()
         return render_template("favourite_shops.html", shops=shops, message=message)
 
 
