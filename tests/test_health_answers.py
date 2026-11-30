@@ -5,14 +5,24 @@ from favourite_feed.health_answers import QUESTIONS, validate_entry
 
 
 class SymptomAnswerTests(unittest.TestCase):
-    # Check the expected 42 questions and nine answer types.
+    # Check the expected 51 questions and twelve answer types.
     def test_all_current_question_types_are_covered(self):
-        self.assertEqual(set(QUESTIONS.values()), {"yesno", "social", "period", "date", "severity", "sleep", "uti", "libido", "weight"})
-        self.assertEqual(len(QUESTIONS), 42)
+        self.assertEqual(set(QUESTIONS.values()), {"yesno", "social", "period", "date", "severity", "sleep", "uti", "libido", "weight", "mood", "connection", "minutes"})
+        self.assertEqual(len(QUESTIONS), 51)
 
     # Validate examples of every answer type and ensure the returned answer is a separate object.
     def test_valid_answers_are_canonical_and_do_not_mutate_input(self):
         samples = [
+            ("Joint stiffness", {"answer": "Mild"}),
+            ("Did you wake up refreshed?", {"answer": "No"}),
+            ("Overall mood", {"answer": "Very good"}),
+            ("Stress levels", {"answer": "Moderate"}),
+            ("Feeling socially connected", {"answer": "Very"}),
+            ("Noise sensitivity", {"answer": "Severe"}),
+            ("Need for solitude", {"answer": "None"}),
+            ("Difficulty managing everyday activities", {"answer": "Mild"}),
+            ("Time spent outdoors", {"answer": 0}),
+            ("Time spent outdoors", {"answer": 90}),
             ("Hot flushes", {"answer": "Yes"}),
             ("Did you drink alcohol yesterday?", {"answer": "Yes"}),
             ("Did you drink alcohol yesterday?", {"answer": "No"}),
@@ -48,6 +58,10 @@ class SymptomAnswerTests(unittest.TestCase):
     # Reject unknown questions, unsupported fields, invalid choices and out-of-range or nonfinite numbers.
     def test_invalid_answers_fail_closed(self):
         samples = [
+            ("Time spent outdoors", {"answer": -1}),
+            ("Time spent outdoors", {"answer": 1441}),
+            ("Time spent outdoors", {"answer": True}),
+            ("Overall mood", {"answer": "Severe"}),
             ("Not a symptom", {"answer": "Mild"}),
             ("Hot flushes", {"answer": "Maybe"}),
             ("Brain fog", {"answer": ""}),
