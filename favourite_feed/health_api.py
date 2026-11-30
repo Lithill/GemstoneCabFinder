@@ -394,3 +394,28 @@ def social_patterns(days, lag, factor):
     path = _vault_path()
     return jsonify(compare(date.today(), days, lag, factor, symptom,
                            lambda d: read_diary_offline(d, path=path)))
+
+
+@health_api.get("/chart-questions")
+def chart_questions():
+    return jsonify(questions=QUESTIONS)
+
+
+@health_api.get("/chart-data")
+def chart_series():
+    from datetime import timedelta
+    from favourite_feed.health_chart_data import chart_data
+    from favourite_feed.health_entries import get_many_validated
+    names = request.args.getlist("question")
+    if not 1 <= len(names) <= 2 or len(set(names)) != len(names) or any(q not in QUESTIONS for q in names):
+        abort(400)
+    try:
+        end = date.fromisoformat(request.args.get("end", date.today().isoformat()))
+        start = date.fromisoformat(request.args.get("start", (end - timedelta(days=29)).isoformat()))
+    except (ValueError, OverflowError):
+        abort(400)
+    if not 0 <= (end-start).days < 366 or end > date.today():
+        abort(400)
+    path = _vault_path()
+    return jsonify(rows=chart_data(start, end, names,
+        lambda day: get_many_validated(day, names, path=path)))
