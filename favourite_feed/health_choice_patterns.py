@@ -6,6 +6,7 @@ from favourite_feed.health_answers import QUESTIONS
 from favourite_feed.health_impact import SCORES
 
 DAILY = {
+    "Daily exercise": ("Did you exercise today?", 0),
     "Work": ("Did you work today?", 0),
     "Nap": ("Did you have a nap today?", 0),
     "Alcohol": ("Did you drink alcohol yesterday?", 1),
