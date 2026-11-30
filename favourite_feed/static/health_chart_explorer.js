@@ -4,7 +4,7 @@
  const second=el("chart-second"), status=el("chart-status"), results=el("chart-results"), start=el("chart-start"), end=el("chart-end"), range=el("chart-range");
  let types={},seq=0,ready=false;
  const severity=["None","Mild","Moderate","Severe"];
- const categories={mood:["Very low","Low","Neutral","Good","Very good"],connection:["Not at all","Slightly","Moderately","Very"],yesno:["No","Yes"],social:["No","Online","In person","Both","Yes"],period:["None","Period","Spotting","Unexpected"],uti:["None","Suspected","Confirmed","Symptoms","Resolved"],libido:["Low","Usual","Higher","Fluctuating"],date:["Start","End"]};
+ const categories={exercise:["No","Yes"],mood:["Very low","Low","Neutral","Good","Very good"],connection:["Not at all","Slightly","Moderately","Very"],yesno:["No","Yes"],social:["No","Online","In person","Both","Yes"],period:["None","Period","Spotting","Unexpected"],uti:["None","Suspected","Confirmed","Symptoms","Resolved"],libido:["Low","Usual","Higher","Fluctuating"],date:["Start","End"]};
  function add(parent,tag,text){const n=document.createElement(tag);n.textContent=text;parent.append(n);return n;}
  function svg(parent,tag,attrs){const n=document.createElementNS("http://www.w3.org/2000/svg",tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);parent.append(n);return n;}
  function localDate(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
@@ -41,7 +41,7 @@
      let prev=null;
      rows.forEach((row,i)=>{const v=value(row,name);if(v===null||v<0){prev=null;return;}
        if(ordered&&prev)svg(graph,"line",{x1:prev[0],y1:prev[1],x2:x(i),y2:y(v),stroke:colors[j],"stroke-width":2});
-       const dot=svg(graph,"circle",{cx:x(i),cy:y(v),r:4,fill:colors[j]});svg(dot,"title",{}).textContent=row.day+" "+name+": "+(levels?levels[v]:v)+(kind==="date"?" (event date "+row.values[name].value+")":"");prev=[x(i),y(v)];
+       const dot=svg(graph,"circle",{cx:x(i),cy:y(v),r:4,fill:colors[j]});svg(dot,"title",{}).textContent=row.day+" "+name+": "+(levels?levels[v]:v)+(kind==="date"?" (event date "+row.values[name].value+")":kind==="exercise"&&row.values[name].detail?" ("+row.values[name].detail+")":"");prev=[x(i),y(v)];
      });
      add(results,"p",(j===0?"Blue: ":"Orange: ")+name+" — "+rows.filter(r=>value(r,name)!==null&&value(r,name)>=0).length+"/"+rows.length+" recorded days");
    });
@@ -71,7 +71,7 @@
        add(results,"h3","Activity timeline — actual activity dates");
        const table=add(results,"table","");table.className="insight-plot";
        const head=table.insertRow();add(head,"th","Factor");for(const row of data.rows)add(head,"th",row.day.slice(5));
-       for(const factor of ["Work","Socialising","Nap","Alcohol","Bleeding","Exercise","Medication / supplement changes"]){
+       for(const factor of ["Work","Socialising","Nap","Alcohol","Bleeding","Daily exercise","Exercise","Medication / supplement changes"]){
          const tr=table.insertRow();add(tr,"th",factor);
          for(const row of data.rows){const value=row.overlays?.[factor];const cell=tr.insertCell();cell.textContent=value??"—";cell.title=row.day+": "+(value??(factor==="Medication / supplement changes"?"No recorded change":"Not recorded"));if(value&&value!=="No"&&value!=="None")cell.className="insight-point";}
        }
