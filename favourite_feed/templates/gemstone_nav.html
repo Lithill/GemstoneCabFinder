@@ -1,0 +1,21 @@
+{# Shared navigation: native details works on touch and keyboard without JavaScript. #}
+<nav class="gemstone-nav" aria-label="Gemstone navigation">
+  <a href="/dashboard">Dashboard</a>
+  <a href="/">Gemstone Feed</a>
+  <details class="gemstone-menu">
+    <summary>Gemstone menu</summary>
+    <div class="gemstone-menu-links">
+      {% for heading, links in [
+        ('Browse stones', [('/?mode=unseen','Unseen stones'),('/?view=swipe','Swipe mode'),('/?mode=seen','Seen stones'),('/?mode=liked','Favourite stones')]),
+        ('Sellers and imports', [('/favourite-shops','Favourite sellers'),('/discover','Discover sellers'),('/refresh','Refresh shops'),('/shop-imports','Listing imports')]),
+        ('Learning', [('/gemstone-quiz','Photo quiz'),('/gemstone-library','Gemstone library')]),
+        ('Preferences', [('/settings','Feed settings')])
+      ] %}
+      <div class="gemstone-menu-group"><strong>{{ heading }}</strong>
+      {% for href, label in links %}
+      <a href="{{ href }}"{% if request.path == href or (request.path == '/' and href == '/?mode=' ~ request.args.get('mode','unseen') and request.args.get('view') != 'swipe') or (request.path == '/' and href == '/?view=swipe' and request.args.get('view') == 'swipe') %} aria-current="page"{% endif %}>{{ label }}</a>
+      {% endfor %}</div>
+      {% endfor %}
+    </div>
+  </details>
+</nav>
