@@ -123,6 +123,15 @@
 {% if storage_staging %}
 {# Provide report links and controls for descriptive comparisons of recorded data. #}<section id="impact-panel" hidden aria-label="Impact analysis">
 <h2>What seems to affect my symptoms?</h2>
+<h3>Explore what helps or worsens my symptoms</h3>
+<p>Compare recorded choices and other symptoms together. Lower severity is not necessarily a reason to change an activity; consider benefits, enjoyment and other health outcomes too.</p>
+<label for="choice-symptom">Symptom</label><select id="choice-symptom"><option>Fatigue / lacking in energy</option></select>
+<label for="choice-days">Look back</label><select id="choice-days"><option>30</option><option>60</option><option>90</option></select>
+<label for="choice-lag">Timing after factor</label><select id="choice-lag"><option value="0">Same day</option><option value="1">Next day</option><option value="2">Two days later</option><option value="3">Three days later</option></select>
+<button type="button" id="choice-load">Compare factors</button>
+<p id="choice-status" role="status"></p><div id="choice-results"></div>
+<p>These are unadjusted associations, not causes or treatment recommendations. Missing answers are excluded. Symptoms may themselves influence choices. Other symptom comparisons group none/mild versus moderate/severe.</p>
+<h3>Detailed analyses</h3>
 <h3>Health reports for appointments</h3>
 <p>Open a private printable summary of your symptoms, recorded medication and supplement history, exercise, bleeding and trends. Review before sharing; printed or PDF copies are not encrypted by the tracker.</p>
 <p><a href="/private-health-api/report/30" target="_blank" rel="noopener noreferrer">30-day report</a> · <a href="/private-health-api/report/90" target="_blank" rel="noopener noreferrer">90-day report</a> · <a href="/private-health-api/report/180" target="_blank" rel="noopener noreferrer">180-day report</a></p>
@@ -196,4 +205,5 @@
 {% if storage_staging %}<script src="{{ url_for('static',filename='health_long_trends.js') }}" defer></script>{% endif %}
 {% if storage_staging %}<script src="{{ url_for('static',filename='health_social_patterns.js') }}" defer></script>{% endif %}
 {% if storage_staging %}<script src="{{ url_for('static',filename='health_chart_explorer.js') }}" defer></script>{% endif %}
+{% if storage_staging %}<script src="{{ url_for('static',filename='health_choice_patterns.js') }}" defer></script>{% endif %}
 </body></html>
