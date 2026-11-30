@@ -47,6 +47,7 @@ QUESTIONS = {
     "Need for solitude": "severity",
     "Difficulty managing everyday activities": "severity",
     "Time spent outdoors": "minutes",
+    "Did you exercise today?": "exercise",
 }
 
 # Define the exact permitted text answers for each choice-based question type.
@@ -54,6 +55,7 @@ CHOICES = {
     "mood": {"Very low", "Low", "Neutral", "Good", "Very good"},
     "connection": {"Not at all", "Slightly", "Moderately", "Very"},
     "yesno": {"Yes", "No"},
+    "exercise": {"Yes", "No"},
     "social": {"Yes", "No", "Online", "In person", "Both"},  # Yes retains legacy unspecified interaction.
     "severity": {"None", "Mild", "Moderate", "Severe"},
     "period": {"None", "Period", "Spotting", "Unexpected"},
@@ -104,6 +106,13 @@ def validate_entry(day, question, answer):
             raise ValueError("Invalid weight.")
     # Start with the main answer field, then permit only the extra fields relevant to this question.
     allowed = {"answer"}
+    # Store selected exercise types in a canonical, comma-separated detail field.
+    if kind == "exercise" and value == "Yes":
+        allowed.add("detail")
+        detail = answer.get("detail")
+        options = ("Running", "Weight training", "Swimming", "Other")
+        if not isinstance(detail, str) or not detail or detail != ", ".join(v for v in options if v in detail.split(", ")):
+            raise ValueError("Select at least one valid exercise type.")
     if kind == "period" and value != "None":
         allowed.add("flow")
         if "flow" in answer and (not isinstance(answer["flow"], str) or answer["flow"] not in FLOW):
