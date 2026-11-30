@@ -32,7 +32,7 @@
 </style>
 </head>
 <body>
-<header><h1>Guess the gemstone</h1><nav><a href="/">Gemstone feed</a><a href="/refresh">Refresh</a></nav></header>
+<header><h1>Guess the gemstone</h1>{% include "gemstone_nav.html" %}</header>
 <main class="quiz">
 <p><a href="{{ url_for('gemstone_library') }}">Gemstone reference library</a></p>
 {# Select the quiz mode through a GET request so the server chooses the appropriate question pool. #}<form method="get" action="{{ url_for('gemstone_quiz') }}">
