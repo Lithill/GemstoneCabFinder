@@ -32,6 +32,10 @@ def store_listing(shop_id, item, published_at, started):
     images = etsy_get(f"listings/{listing_id}/images")["results"]
     price = item.get("price") or {}
     with connect_database() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        conn.execute("CREATE TABLE IF NOT EXISTS removed_shops (shop_id INTEGER PRIMARY KEY)")
+        if conn.execute("SELECT 1 FROM removed_shops WHERE shop_id=?", (shop_id,)).fetchone():
+            return 0
         result = conn.execute("""
             INSERT INTO listings (listing_id, shop_id, title, description,
                 listing_url, price_amount, price_divisor, currency_code,
