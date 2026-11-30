@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Listing imports</title><link rel="stylesheet" href="{{ url_for('static',filename='feed.css') }}"></head>
-<body><header><h1>Listing imports</h1><nav><a href="/dashboard">Dashboard</a><a href="/favourite-shops">Favourite shops</a><a href="/discover">Discover</a><a href="/">Gemstone Feed</a></nav></header>
+<body><header><h1>Listing imports</h1>{% include "gemstone_nav.html" %}</header>
 <main class="dashboard">
 <p>Latest saved import for each shop. Imports need their progress page open to continue. Unfinished imports can be resumed; completed imports stay listed until a new import is started for that shop.</p>
 <p>{{ jobs|rejectattr('done')|list|length }} unfinished · {{ jobs|selectattr('done')|list|length }} completed</p>
