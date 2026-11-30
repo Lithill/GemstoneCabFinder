@@ -53,6 +53,13 @@ def register_seller_routes(app, refresh_lock):
                 message=str(exc)
             except HTTPException:
                 raise
+            except RuntimeError as exc:
+                if request.form.get("operation") == "step" and str(exc) == "Etsy API rate limit reached; stopping.":
+                    return jsonify(error="Etsy API rate limit reached. Wait for Etsy to reset the limit before continuing; saved progress is retained."), 429
+                app.logger.exception("Discovery operation failed")
+                message = "Operation failed. Search progress retained; try again later."
+                if request.form.get("operation") == "step":
+                    return jsonify(error=message), 503
             except Exception:
                 app.logger.exception("Discovery operation failed")
                 message="Operation failed. Search progress retained; try again later."
