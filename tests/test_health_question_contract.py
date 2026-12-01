@@ -26,7 +26,7 @@ class HealthQuestionContractTests(unittest.TestCase):
             r'\[\s*"([^"\\]+)"\s*,\s*"(yesno|social|period|date|severity|sleep|uti|libido|weight|mood|connection|minutes|exercise)"\s*\]',
             declaration,
         )
-        self.assertEqual(len(browser_questions), 52)
+        self.assertEqual(len(browser_questions), 53)
         self.assertEqual(len(browser_questions), len(set(name for name, _ in browser_questions)))
         self.assertEqual(dict(browser_questions), QUESTIONS)
 
