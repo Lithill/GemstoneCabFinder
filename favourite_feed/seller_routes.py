@@ -12,7 +12,7 @@ def register_seller_routes(app, refresh_lock):
     def discover():
         from favourite_feed import discovery
         from urllib.parse import urlsplit
-        message = ""
+        message = "Search started." if request.method == "GET" and request.args.get("started") == "1" else ""
         if request.method == "POST":
             # Check that the submitted request came from the same website origin.
             source = urlsplit(request.headers.get("Origin") or request.headers.get("Referer") or "")
@@ -32,14 +32,14 @@ def register_seller_routes(app, refresh_lock):
                     message="Search terms saved."
                 elif operation=="start":
                     discovery.start()
-                    message="Search started."
+                    return redirect(url_for("discover", started=1), code=303)
                 # The browser requests one search step at a time and receives a JSON progress message.
                 elif operation=="step":
                     message=discovery.step()
                     return jsonify(message=message, progress=discovery.progress())
                 elif operation=="retry_failed":
                     discovery.retry_failed()
-                    message="Search started."
+                    return redirect(url_for("discover"), code=303)
                 elif operation == "favourite_import_all":
                     from favourite_feed import shop_import_jobs
                     sid = int(request.form.get("shop_id",""))
