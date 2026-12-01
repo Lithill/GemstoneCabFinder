@@ -2,6 +2,24 @@
 import time
 import os
 import sqlite3
+from contextvars import ContextVar
+from functools import wraps
+
+operation = ContextVar('etsy_operation', default='')
+
+
+def tracked(name):
+    # Scope the operation to the current request, including nested photo calls.
+    def decorate(fn):
+        @wraps(fn)
+        def run(*args, **kwargs):
+            token = operation.set(name)
+            try:
+                return fn(*args, **kwargs)
+            finally:
+                operation.reset(token)
+        return run
+    return decorate
 from favourite_feed.database import connect_database
 
 
@@ -40,7 +58,7 @@ def check_cooldown(endpoint=""):
     # Reserve requests for monitored shops; stale observations must not block forever.
     # Discovery marketplace searches and seller lookups are optional work.
     reserve = max(0, int(os.getenv("ETSY_DISCOVERY_RESERVE", "200")))
-    if endpoint.lstrip("/") == "listings/active" and state["daily_remaining"] is not None and state["observed"] and time.time() - state["observed"] < 300 and state["daily_remaining"] <= reserve:
+    if (endpoint.lstrip("/") == "listings/active" or operation.get() in ("Bulk import", "Discovery")) and state["daily_remaining"] is not None and state["observed"] and time.time() - state["observed"] < 300 and state["daily_remaining"] <= reserve:
         raise RuntimeError("Etsy API rate limit reached; stopping.")
 
 
@@ -63,6 +81,8 @@ def record(response, elapsed, endpoint=''):
                 "Individual photos" if parts[-1] == "images" else
                 "Shop listings (refresh/import)" if parts[-1] == "active" else
                 "Shop lookup" if parts[0] == "shops" else "Other")
+    if operation.get():
+        category = operation.get() + " / " + category
     with connect_database() as conn:
         setup(conn)
         conn.execute("""CREATE TABLE IF NOT EXISTS etsy_daily_performance (
@@ -80,7 +100,7 @@ def record(response, elapsed, endpoint=''):
             second_remaining=COALESCE(?,second_remaining),
             cooldown_until=MAX(cooldown_until,?),
             requests=requests+1,elapsed=elapsed+? WHERE id=1""",
-            (int(response is not None), now, number("x-limit-per-day"),
+            (int(number("x-remaining-today") is not None), now, number("x-limit-per-day"),
              number("x-remaining-today"), number("x-limit-per-second"),
              number("x-remaining-this-second"), cooldown, elapsed))
 
