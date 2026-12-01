@@ -4,6 +4,7 @@ from favourite_feed import database, refresh_jobs, api_usage
 from favourite_feed.database import connect_database
 from favourite_feed.currency import update_rates
 from favourite_feed.refresh import refresh_shop
+from favourite_feed.smart_refresh import schedules
 
 
 # Connect browser refresh requests to the Python functions that perform the work.
@@ -23,7 +24,19 @@ def register_refresh_routes(app, refresh_lock):
     # Start or resume a saved refresh run.
     @app.post("/refresh/start")
     def refresh_start():
-        return jsonify(refresh_jobs.start())
+        try:
+            return jsonify(refresh_jobs.start(request.args.get("mode","full"), int(request.args.get("maximum","72"))))
+        except ValueError:
+            abort(400)
+
+    @app.get("/refresh/schedule")
+    def refresh_schedule():
+        maximum = request.args.get("maximum",72,type=int)
+        if maximum not in (12,24,48,72):
+            abort(400)
+        with connect_database() as conn:
+            refresh_jobs.ensure(conn)
+            return jsonify(schedules(conn, maximum))
 
     # Pause the saved run.
     @app.post("/refresh/pause")
