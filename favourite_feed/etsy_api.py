@@ -29,9 +29,9 @@ def etsy_get(endpoint, params=None):
     headers = get_headers()
     # Allow up to three attempts, spacing requests and retrying temporary network or server failures.
     for attempt in range(3):
-        api_usage.check_cooldown()
+        api_usage.check_cooldown(endpoint)
         time.sleep(REQUEST_INTERVAL)
-        api_usage.check_cooldown()
+        api_usage.check_cooldown(endpoint)
         started = time.monotonic()
         try:
             response = SESSION.get(
