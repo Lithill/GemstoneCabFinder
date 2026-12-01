@@ -38,7 +38,7 @@ QUESTIONS = {
     "UTI episode / recurrent UTIs": "uti",
     "Sex drive / low libido / fluctuations": "libido",
     "Weight measurement": "weight",
-    "Rash / skin irritation": "severity",
+    "Rash / skin irritation": "yesno",
     "Joint stiffness": "severity",
     "Did you wake up refreshed?": "yesno",
     "Overall mood": "mood",
@@ -87,6 +87,11 @@ def validate_entry(day, question, answer):
     # Choose the validation rules using the question's declared type.
     kind = QUESTIONS[question]
     value = answer.get("answer")
+    # Preserve historical rash severity answers; new check-ins offer only Yes/No.
+    if question == "Rash / skin irritation" and isinstance(value, str) and value in CHOICES["severity"]:
+        if set(answer) != {"answer"}:
+            raise ValueError("Fields do not match this question.")
+        return {"day": day, "question": question, "answer": dict(answer)}
     if kind in CHOICES:
         if not isinstance(value, str) or value not in CHOICES[kind]:
             raise ValueError("Invalid answer choice.")
