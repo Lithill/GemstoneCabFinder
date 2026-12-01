@@ -24,22 +24,31 @@ for(const form of document.querySelectorAll("form[data-etsy-url]")){
 // Keep local filtering available even when there is no active discovery run.
 if(!go)return;
 let running=false,busy=false;
+const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 // Start a sequential request loop and prevent overlapping loops from this page.
 go.onclick=async()=>{
  if(busy)return;
  running=true;busy=true;go.disabled=true;
  try{
  // Request one discovery step at a time, awaiting each result before continuing.
+ let failures=0;
  while(running){
- const r=await fetch('/discover',{method:'POST',body:new URLSearchParams({operation:'step'}),cache:'no-store'});
+ let r;
+ try { r=await fetch('/discover',{method:'POST',body:new URLSearchParams({operation:'step'}),cache:'no-store'}); } catch(e) {
+ if(++failures>3)throw Error('Connection interrupted. Continue search to resume.');
+ status.textContent='Connection interrupted; retrying shortly.'; await wait(5000*2**(failures-1)); continue;
+ }
  if(!r.ok){
    const data=await r.json().catch(()=>({}));
+   if([409,502,503,504].includes(r.status)&&++failures<=3){status.textContent=(data.error||"Temporary failure")+" Retrying shortly.";await wait(5000*2**(failures-1));continue;}
    throw Error((data.error || 'Search request failed')+' (HTTP '+r.status+'). Progress saved; use Continue search to retry.');
  }
  const data=await r.json();
+ failures=0;
  status.textContent=data.message;
+ if(data.progress){const p=data.progress;document.getElementById("discovery-bar").value=p.position;document.getElementById("discovery-count").textContent=p.position+" / "+p.total+" pages processed ("+Math.floor(100*p.position/p.total)+"%) · "+p.failed.length+" skipped · "+p.queued+" shops awaiting checks"+(p.term?" · Next term: "+p.term:"");}
  // Reload the review list when the server reports completion or no active run.
- if(['Search complete','Not running'].includes(data.message)){location.reload();break;}
+ if(['Search complete','Search complete with skipped pages','Not running'].includes(data.message)){location.reload();break;}
  }
  }catch(e){status.textContent=e.message;}
  // Reset browser controls whether the loop completes, pauses or encounters an error.
