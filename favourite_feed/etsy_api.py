@@ -38,12 +38,12 @@ def etsy_get(endpoint, params=None):
                 headers=headers, params=params, timeout=30
             )
         except (requests.Timeout, requests.ConnectionError):
-            api_usage.record(None, time.monotonic() - started)
+            api_usage.record(None, time.monotonic() - started, endpoint)
             if attempt == 2:
                 raise
             time.sleep(5)
             continue
-        api_usage.record(response, time.monotonic() - started)
+        api_usage.record(response, time.monotonic() - started, endpoint)
         # Stop on Etsy's rate limit rather than continuing to send requests.
         if response.status_code == 429:
             raise RuntimeError("Etsy API rate limit reached; stopping.")
