@@ -2,6 +2,7 @@
 from datetime import datetime, timezone
 from favourite_feed.database import connect_database
 from favourite_feed.refresh import refresh_shop
+from favourite_feed.smart_refresh import schedules
 
 # Store dates in UTC using ISO format so progress timestamps are consistent.
 def now():
@@ -24,6 +25,9 @@ def ensure(conn):
             PRIMARY KEY(run_id, position)
         );
     """)
+    if "mode" not in {r[1] for r in conn.execute("PRAGMA table_info(refresh_runs)")}:
+        conn.execute("ALTER TABLE refresh_runs ADD COLUMN mode TEXT NOT NULL DEFAULT 'full'")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_refresh_history_shop ON refresh_run_shops(shop_id,status)")
 
 # Read saved progress for the website without contacting Etsy.
 def snapshot():
@@ -45,7 +49,9 @@ def _snapshot(conn):
     return data
 
 # Resume an unfinished run or create a new queue of currently active shops.
-def start():
+def start(mode='full', maximum=72):
+    if mode not in ('full','smart') or maximum not in (12,24,48,72):
+        raise ValueError('Invalid refresh settings.')
     with connect_database() as conn:
         ensure(conn)
         conn.execute("BEGIN IMMEDIATE")
@@ -58,7 +64,9 @@ def start():
             return snapshot_after(conn, existing["run_id"])
         # Take a snapshot of active sellers so the run has a fixed total.
         shops = conn.execute("SELECT shop_id FROM monitored_shops WHERE is_active=1 ORDER BY shop_id").fetchall()
-        cur = conn.execute("INSERT INTO refresh_runs(started_at,status,total) VALUES(?,'running',?)", (now(),len(shops)))
+        if mode == "smart":
+            shops = [s for s in schedules(conn, maximum) if s["due"]]
+        cur = conn.execute("INSERT INTO refresh_runs(started_at,status,total,mode) VALUES(?,'running',?,?)", (now(),len(shops),mode))
         run_id = cur.lastrowid
         conn.executemany("INSERT INTO refresh_run_shops(run_id,position,shop_id) VALUES(?,?,?)",
                          [(run_id,i,r["shop_id"]) for i,r in enumerate(shops)])
