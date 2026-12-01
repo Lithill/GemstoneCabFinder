@@ -13,7 +13,7 @@ const groups = [
   {name:"Periods and bleeding",items:[["Period / bleeding today","period"],["Period start or end date","date"],["Cycle changes or irregular periods","severity"],["Heavy bleeding or flooding","severity"]]},
   {name:"Pain & discomfort",items:[["Fibromyalgia pain","severity"],["Joint stiffness","severity"],["Headaches","severity"],["Migraines","severity"]]},
   {name:"Digestion",items:[["Bloating","severity"],["Digestive problems","severity"],["Heartburn","severity"],["Nausea","severity"]]},
-  {name:"Other physical symptoms",items:[["Breathing difficulties","severity"],["Feeling dizzy or faint","severity"],["Heart palpitations","severity"],["Pins and needles / tingling hands or feet","severity"]]},
+  {name:"Other physical symptoms",items:[["Rash / skin irritation","severity"],["Breathing difficulties","severity"],["Feeling dizzy or faint","severity"],["Heart palpitations","severity"],["Pins and needles / tingling hands or feet","severity"]]},
   {name:"Urinary and sexual health",items:[["UTI episode / recurrent UTIs","uti"],["Sex drive / low libido / fluctuations","libido"]]},
   {name:"Body measurements",items:[["Weight measurement","weight"]]}
 ];
@@ -22,7 +22,20 @@ const questions=groups.flatMap(g=>g.items.map(([name,type])=>({name,type,categor
 const $=id=>document.getElementById(id);
 // Keep the editable diary in browser memory. In private storage mode the separate staging client loads and saves it explicitly.
 const diary=[];
+// Morning covers overnight and waking observations; evening covers the rest of the day.
+const morningNames=new Set(["Did you drink alcohol yesterday?","Did you socialise yesterday?","Difficulty sleeping / insomnia","Did you wake up refreshed?","Night sweats","Joint stiffness","Weight measurement"]);
+let session="all", guidedQuestions=questions;
 let step=0, current=null;
+function sessionQuestions(mode){return questions.filter(q=>mode==="all"||(mode==="morning")===morningNames.has(q.name));}
+function updateSessionCounts(){
+  for(const mode of ["morning","evening"]){
+    const list=sessionQuestions(mode).filter(q=>!(q.category==="Periods and bleeding"&&q.type!=="period"&&diary.some(e=>e.name==="Period / bleeding today"&&e.answer==="None")));
+    const done=list.filter(q=>diary.some(e=>e.name===q.name)).length;
+    $(mode+"-count").textContent=done+" of "+list.length+" answered";
+  }
+}
+function startSession(mode){session=mode;guidedQuestions=sessionQuestions(mode);step=0;showMode("guided");$("guided").scrollIntoView({block:"start"});}
+
 // Build DOM elements using textContent for displayed values rather than interpreting user text as HTML.
 function el(tag,attrs={},parent){
   const node=document.createElement(tag);
@@ -141,6 +154,7 @@ function removePeriodDetails(){
 }
 // Rebuild the visible diary and notify the storage client that the draft may have changed.
 function renderDiary(){
+  updateSessionCounts();
   $("entry-count").textContent=diary.length+" entries";
   document.dispatchEvent(new Event("tracker:diary-changed"));
   $("empty-diary").hidden=diary.length>0;
@@ -179,21 +193,21 @@ function showMode(mode){
 }
 // Collect the current answer and advance through the ordered questions.
 function guidedAdvance(){
-  if(step>=questions.length)return;
-  const question=questions[step];
+  if(step>=guidedQuestions.length)return;
+  const question=guidedQuestions[step];
   const answer=current.answer.value;
   if(question.type==="exercise"&&answer==="Yes"&&!current.detail.value){alert("Select at least one exercise type.");return;}
   add(collect(question,current));
   step++;
-  // No bleeding today: omit the remaining period questions from this draft.
+  // No bleeding today: omit the remaining period guidedQuestions from this draft.
   if(question.type==="period"&&answer==="None"){
     removePeriodDetails();
-    while(step<questions.length&&questions[step].category==="Periods and bleeding")step++;
+    while(step<guidedQuestions.length&&guidedQuestions[step].category==="Periods and bleeding")step++;
   }
   showStep();
 }
 function guidedAutoAdvance(q){
-  // Multi-part questions need a deliberate Next tap so other fields aren't skipped.
+  // Multi-part guidedQuestions need a deliberate Next tap so other fields aren't skipped.
   if(!["yesno","severity","social","mood","connection"].includes(q.type))return;
   const answerGroup=$("guided-fields").querySelector(".tracker-radio-group");
   if(!answerGroup)return;
@@ -207,21 +221,21 @@ function guidedAutoAdvance(q){
 }
 // Render the current guided question or the completion screen and restore any draft answer.
 function showStep(){
-  if(step>=questions.length){
-    $("guided-question").textContent="Guided check-in complete";
-    $("guided-help").textContent="Review your temporary entries below, or go back to edit more questions.";
+  if(step>=guidedQuestions.length){
+    $("guided-question").textContent=(session==="morning"?"Morning":session==="evening"?"Evening":"Full day")+" check-in complete";
+    $("guided-help").textContent="Save your answers if storage is enabled, or go back to edit.";
     $("guided-fields").replaceChildren();
     $("guided-progress").textContent="Complete";
-    $("guided-bar").value=questions.length;
+    $("guided-bar").value=guidedQuestions.length;
     $("guided-next").hidden=true;$("guided-skip").hidden=true;
     $("guided-back").disabled=false;
     return;
   }
-  const q=questions[step];
+  const q=guidedQuestions[step];
   $("guided-question").textContent=q.name;
-  $("guided-help").textContent=q.category+" · Leave unanswered to skip. No entries are saved.";
-  $("guided-progress").textContent=(step+1)+" of "+questions.length;
-  $("guided-bar").max=questions.length;$("guided-bar").value=step+1;
+  $("guided-help").textContent=q.category+" · "+(session==="morning"?"Morning":session==="evening"?"Evening":"Full day")+" · Answers remain unsaved until you save.";
+  $("guided-progress").textContent=(step+1)+" of "+guidedQuestions.length;
+  $("guided-bar").max=guidedQuestions.length;$("guided-bar").value=step+1;
   current=fields($("guided-fields"),q);
   prefill(q,current);
   if(q.type==="exercise"){
@@ -249,16 +263,19 @@ function showStep(){
   $("guided-next").hidden=false;$("guided-skip").hidden=false;
   $("guided-back").disabled=step===0;
 }
-$("guided-start").addEventListener("click",()=>{step=0;showMode("guided");});
+$("guided-start").addEventListener("click",()=>startSession("all"));
+$("morning-start").addEventListener("click",()=>startSession("morning"));
+$("evening-start").addEventListener("click",()=>startSession("evening"));
+$("guided-save").addEventListener("click",()=>{if(step<guidedQuestions.length&&current.answer.value){const q=guidedQuestions[step];if(q.type==="exercise"&&current.answer.value==="Yes"&&!current.detail.value){alert("Select at least one exercise type.");return;}guidedAdvance();}$("staging-save")?.click();});
 $("quick-start").addEventListener("click",()=>showMode("quick"));
 $("guided-exit").addEventListener("click",()=>showMode(null));
 $("quick-exit").addEventListener("click",()=>showMode(null));
 $("guided-back").addEventListener("click",()=>{
   if(step>0){
     step--;
-    // Return to period status when the remaining period questions were skipped.
-    if(questions[step].category==="Periods and bleeding"&&diary.some(item=>item.name==="Period / bleeding today"&&item.answer==="None")){
-      step=questions.findIndex(q=>q.type==="period");
+    // Return to period status when the remaining period guidedQuestions were skipped.
+    if(guidedQuestions[step].category==="Periods and bleeding"&&diary.some(item=>item.name==="Period / bleeding today"&&item.answer==="None")){
+      step=guidedQuestions.findIndex(q=>q.type==="period");
     }
     showStep();
   }
