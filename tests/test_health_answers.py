@@ -15,7 +15,9 @@ class SymptomAnswerTests(unittest.TestCase):
         samples = [
             ("Did you exercise today?", {"answer": "No"}),
             ("Did you exercise today?", {"answer": "Yes", "detail": "Running, Swimming"}),
-            ("Rash / skin irritation", {"answer": "Mild"}),
+            ("Rash / skin irritation", {"answer": "Mild"}),  # Historical severity remains readable.
+            ("Rash / skin irritation", {"answer": "Yes"}),
+            ("Rash / skin irritation", {"answer": "No"}),
             ("Joint stiffness", {"answer": "Mild"}),
             ("Did you wake up refreshed?", {"answer": "No"}),
             ("Overall mood", {"answer": "Very good"}),
