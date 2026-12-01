@@ -2,6 +2,7 @@
 import json
 from datetime import datetime, timezone
 from favourite_feed.database import connect_database
+from favourite_feed.api_usage import tracked
 from favourite_feed.etsy_api import etsy_get
 from favourite_feed.refresh import store_listing, batch_images
 
@@ -34,6 +35,7 @@ def status(sid):
         return {key: row[key] for key in ("total","processed","imported","skipped","done")}
 
 
+@tracked("Bulk import")
 def step(sid):
     # Save each fetched page before importing its items so interrupted requests can resume.
     with connect_database() as conn:
