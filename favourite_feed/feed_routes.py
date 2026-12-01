@@ -5,7 +5,7 @@ from flask import render_template, request, abort, redirect, url_for, jsonify
 from favourite_feed.database import connect_database
 from favourite_feed.filters import is_visible, DEFAULT_EXCLUSIONS, DEFAULT_PREFERENCES
 from favourite_feed.currency import price_context
-from favourite_feed import refresh_jobs
+from favourite_feed import refresh_jobs, api_usage
 
 # Read saved filtering preferences or supply defaults for a new installation.
 def preferences(conn):
@@ -160,7 +160,7 @@ def dashboard():
     counts = feed_breakdown(rows, filters, refresh_jobs.snapshot())["overall"]
     return render_template("dashboard.html", counts=counts,
                            active_shops=active_shops, liked=liked,
-                           refresh_status=refresh_jobs.snapshot())
+                           refresh_status=refresh_jobs.snapshot(), api_usage=api_usage.snapshot())
 
 
 # Build the main feed from saved listings, applying filters, display mode and pagination.
