@@ -10,6 +10,7 @@
 <details><summary>Seller checking schedule</summary><ul id="schedule"></ul></details> <button id="pause">Pause</button>
 <p><progress id="progress" value="0" max="1" style="width:100%;height:22px"></progress></p>
 <h2 id="status" aria-live="polite">Loading…</h2><p id="counts"></p><p id="current"></p><p id="last"></p><ul id="failures"></ul>
+<details><summary>API performance — last 7 UTC calendar days</summary><p>Request attempts include retries. Network time excludes browser delays.</p><ul id="performance"></ul></details>
 <a href="/">Browse gemstones</a>
 <script>
 const el=id=>document.getElementById(id);
@@ -46,5 +47,7 @@ el('maximum').onchange=schedule;setInterval(schedule,30000);schedule();
 el('pause').onclick=async()=>{try{await api('/refresh/pause','POST');await show();}catch(e){alert(e.message);}};
 // Poll the display every two seconds; the shared refresh worker performs the actual steps.
 setInterval(show,2000);show();
+async function performance(){try{const rows=await api("/refresh/performance");el("performance").replaceChildren();for(const r of rows){const li=document.createElement("li");li.textContent=r.category+": "+r.attempts+" requests · "+r.seconds.toFixed(1)+"s network time · "+r.errors+" errors";el("performance").appendChild(li);}if(!rows.length)el("performance").textContent="No measurements yet.";}catch(e){el("performance").textContent="Statistics unavailable.";}}
+setInterval(performance,30000);performance();
 </script><script src="{{ url_for('static',filename='refresh_worker.js') }}"></script>
 </main></body></html>
