@@ -4,6 +4,7 @@ import html
 from requests.exceptions import HTTPError
 from datetime import datetime, timezone, timedelta
 from favourite_feed.database import ensure_shop_baseline, connect_database, setup_database
+from favourite_feed.api_usage import tracked
 from favourite_feed.etsy_api import etsy_get
 
 # Request up to 100 listings per API page. Scan an extra day to catch delayed results.
@@ -86,6 +87,7 @@ def store_listing(shop_id, item, published_at, started, *, images=None):
 
 
 # Refresh one monitored seller, using its previous check and original monitoring baseline.
+@tracked("Refresh")
 def refresh_shop(shop):
     shop_id = shop["shop_id"]
     started = datetime.now(timezone.utc)
