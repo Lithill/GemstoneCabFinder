@@ -3,7 +3,7 @@ from urllib.parse import urlsplit
 from datetime import datetime, timezone
 from favourite_feed.database import ensure_shop_baseline, connect_database
 from favourite_feed.etsy_api import etsy_get, find_shop_by_name
-from favourite_feed.refresh import store_listing
+from favourite_feed.refresh import store_listing, batch_images
 
 
 # Accept an exact Etsy shop name or extract it from a valid HTTPS Etsy shop URL.
@@ -61,11 +61,12 @@ def import_recent(sid, limit):
     now = datetime.now(timezone.utc)
     rows = etsy_get(f"shops/{sid}/listings/active",{"limit":limit,"sort_on":"created","sort_order":"desc"})["results"]
     count = 0
+    photos = batch_images([item["listing_id"] for item in rows[:limit] if item["listing_id"] not in known])
     for item in rows[:limit]:
         if item["listing_id"] in known:
             continue
         published = int(item.get("original_creation_timestamp") or item.get("creation_timestamp") or 0)
-        count += store_listing(sid,item,published,now)
+        count += store_listing(sid,item,published,now,images=photos.get(item["listing_id"]))
     return count
 
 
@@ -79,11 +80,12 @@ def import_all(sid):
     count = offset = 0
     while True:
         rows = etsy_get(f"shops/{sid}/listings/active", {"limit":100,"offset":offset,"sort_on":"created","sort_order":"desc"})["results"]
+        photos = batch_images([item["listing_id"] for item in rows if item["listing_id"] not in known])
         for item in rows:
             if item["listing_id"] in known:
                 continue
             published = int(item.get("original_creation_timestamp") or item.get("creation_timestamp") or 0)
-            count += store_listing(sid,item,published,now)
+            count += store_listing(sid,item,published,now,images=photos.get(item["listing_id"]))
             known.add(item["listing_id"])
         if len(rows) < 100:
             return count
