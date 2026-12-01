@@ -1,6 +1,7 @@
 """Manual refresh of favourite shops; first check establishes a baseline."""
 import argparse
 import html
+from requests.exceptions import HTTPError
 from datetime import datetime, timezone, timedelta
 from favourite_feed.database import ensure_shop_baseline, connect_database, setup_database
 from favourite_feed.etsy_api import etsy_get
@@ -26,10 +27,36 @@ def inclusion_reason(item, baseline, cutoff, upper):
     return "older original creation; no matching activation (possible renewal)"
 
 
+# Batch only new listing photos, without changing the listing selection rules.
+def batch_images(ids):
+    result = {}
+    for start in range(0, len(ids), 100):
+        chunk = ids[start:start+100]
+        if len(chunk) < 2:
+            continue
+        try:
+            data = etsy_get("listings/batch", {"listing_ids": ",".join(map(str, chunk)), "includes": "Images"})
+        except HTTPError as exc:
+            # Unsupported batch requests fall back to the existing image endpoint.
+            # Rate limits and transient failures must still pause or fail normally.
+            if exc.response is None or exc.response.status_code not in (400, 403, 404):
+                raise
+            break
+        for item in data["results"]:
+            images = item.get("images")
+            if item.get("listing_id") in chunk and isinstance(images, list) and images and all(
+                isinstance(i, dict) and i.get("listing_image_id") and
+                (i.get("url_fullxfull") or i.get("url_570xN")) for i in images
+            ):
+                result[item["listing_id"]] = images
+    return result
+
+
 # Fetch photos and save the listing and its images together; existing listing IDs are not overwritten.
-def store_listing(shop_id, item, published_at, started):
+def store_listing(shop_id, item, published_at, started, *, images=None):
     listing_id = item["listing_id"]
-    images = etsy_get(f"listings/{listing_id}/images")["results"]
+    if images is None:
+        images = etsy_get(f"listings/{listing_id}/images")["results"]
     price = item.get("price") or {}
     with connect_database() as conn:
         conn.execute("BEGIN IMMEDIATE")
@@ -103,12 +130,15 @@ def refresh_shop(shop):
     baseline_ts = int(datetime.fromisoformat(baseline).timestamp())
     new_count = 0
     # Skip known listings and candidates that fail the timestamp rules.
-    for listing_id, item in candidates.items():
-        reason = inclusion_reason(item, baseline_ts, cutoff, upper)
-        if listing_id in known or reason.startswith(("outside", "older")):
-            continue
+    eligible = {listing_id: item for listing_id, item in candidates.items()
+                if listing_id not in known and not inclusion_reason(item, baseline_ts, cutoff, upper).startswith(("outside", "older"))}
+    photos = batch_images(list(eligible))
+    for listing_id, item in eligible.items():
         published_at = item["state_timestamp"] if int(item.get("original_creation_timestamp") or 0) < baseline_ts else item["original_creation_timestamp"]
-        new_count += store_listing(shop_id, item, published_at, started)
+        if listing_id in photos:
+            new_count += store_listing(shop_id, item, published_at, started, images=photos[listing_id])
+        else:
+            new_count += store_listing(shop_id, item, published_at, started)
     with connect_database() as conn:
         # Advance the last checked date only after the scan and saves finish successfully.
         conn.execute("UPDATE monitored_shops SET last_checked=? WHERE shop_id=?",
