@@ -4,6 +4,7 @@ from requests.exceptions import HTTPError
 from datetime import datetime, timezone
 from config import SEARCH_TERMS, MIN_SHOP_RATING, MIN_SHOP_REVIEWS, MIN_SHOP_AGE_DAYS, TARGET_SHIPPING_COUNTRIES
 from favourite_feed.database import connect_database, PROJECT_ROOT
+from favourite_feed.api_usage import tracked
 from favourite_feed.etsy_api import etsy_get
 from favourite_feed.shop_management import add_shop
 from favourite_feed.seller_filters import classify_wysiwyg, is_loose_cabochon, EVIDENCE_RANK
@@ -67,6 +68,7 @@ def retry_failed():
         conn.execute("UPDATE discovery_run SET status='retrying' WHERE id=1")
 
 
+@tracked("Discovery")
 def step():
     with connect_database() as conn:
         setup(conn)
