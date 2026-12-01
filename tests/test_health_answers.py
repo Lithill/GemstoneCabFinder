@@ -5,16 +5,17 @@ from favourite_feed.health_answers import QUESTIONS, validate_entry
 
 
 class SymptomAnswerTests(unittest.TestCase):
-    # Check the expected 52 questions and thirteen answer types.
+    # Check the expected 53 questions and thirteen answer types.
     def test_all_current_question_types_are_covered(self):
         self.assertEqual(set(QUESTIONS.values()), {"yesno", "social", "period", "date", "severity", "sleep", "uti", "libido", "weight", "mood", "connection", "minutes", "exercise"})
-        self.assertEqual(len(QUESTIONS), 52)
+        self.assertEqual(len(QUESTIONS), 53)
 
     # Validate examples of every answer type and ensure the returned answer is a separate object.
     def test_valid_answers_are_canonical_and_do_not_mutate_input(self):
         samples = [
             ("Did you exercise today?", {"answer": "No"}),
             ("Did you exercise today?", {"answer": "Yes", "detail": "Running, Swimming"}),
+            ("Rash / skin irritation", {"answer": "Mild"}),
             ("Joint stiffness", {"answer": "Mild"}),
             ("Did you wake up refreshed?", {"answer": "No"}),
             ("Overall mood", {"answer": "Very good"}),
