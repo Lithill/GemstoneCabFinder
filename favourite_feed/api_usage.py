@@ -1,0 +1,52 @@
+"""Shared Etsy API observations, without storing credentials or request parameters."""
+import time
+from favourite_feed.database import connect_database
+
+
+def setup(conn):
+    conn.execute("""CREATE TABLE IF NOT EXISTS etsy_api_usage (
+        id INTEGER PRIMARY KEY CHECK(id=1), observed REAL,
+        daily_limit INTEGER, daily_remaining INTEGER,
+        second_limit INTEGER, second_remaining INTEGER,
+        cooldown_until REAL NOT NULL DEFAULT 0,
+        requests INTEGER NOT NULL DEFAULT 0,
+        elapsed REAL NOT NULL DEFAULT 0)""")
+    conn.execute("INSERT OR IGNORE INTO etsy_api_usage(id) VALUES(1)")
+
+
+def snapshot():
+    with connect_database() as conn:
+        setup(conn)
+        return dict(conn.execute("SELECT * FROM etsy_api_usage WHERE id=1").fetchone())
+
+
+def check_cooldown():
+    if snapshot()["cooldown_until"] > time.time():
+        raise RuntimeError("Etsy API rate limit reached; stopping.")
+
+
+def record(response, elapsed):
+    headers = response.headers if response is not None else {}
+    def number(name):
+        try:
+            return max(0, int(headers[name]))
+        except (KeyError, ValueError, TypeError):
+            return None
+    now = time.time()
+    cooldown = 0
+    if response is not None and response.status_code == 429:
+        # Do not sleep through a potentially long quota reset in a web request.
+        cooldown = now + max(1, number("Retry-After") or 60)
+    with connect_database() as conn:
+        setup(conn)
+        conn.execute("""UPDATE etsy_api_usage SET
+            observed=CASE WHEN ? THEN ? ELSE observed END,
+            daily_limit=COALESCE(?,daily_limit),
+            daily_remaining=COALESCE(?,daily_remaining),
+            second_limit=COALESCE(?,second_limit),
+            second_remaining=COALESCE(?,second_remaining),
+            cooldown_until=MAX(cooldown_until,?),
+            requests=requests+1,elapsed=elapsed+? WHERE id=1""",
+            (int(response is not None), now, number("x-limit-per-day"),
+             number("x-remaining-today"), number("x-limit-per-second"),
+             number("x-remaining-this-second"), cooldown, elapsed))
