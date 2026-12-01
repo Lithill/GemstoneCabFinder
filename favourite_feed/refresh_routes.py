@@ -29,6 +29,10 @@ def register_refresh_routes(app, refresh_lock):
         except ValueError:
             abort(400)
 
+    @app.get("/refresh/performance")
+    def refresh_performance():
+        return jsonify(api_usage.performance())
+
     @app.get("/refresh/schedule")
     def refresh_schedule():
         maximum = request.args.get("maximum",72,type=int)
