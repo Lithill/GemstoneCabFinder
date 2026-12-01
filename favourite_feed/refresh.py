@@ -138,6 +138,11 @@ def refresh_shop(shop):
         else:
             new_count += store_listing(shop_id, item, published_at, started)
     with connect_database() as conn:
+        # Record actual successful checks, including individual and command-line refreshes.
+        conn.execute("""CREATE TABLE IF NOT EXISTS seller_check_history (
+            shop_id INTEGER, checked_at TEXT, new_listings INTEGER,
+            PRIMARY KEY(shop_id,checked_at))""")
+        conn.execute("INSERT OR REPLACE INTO seller_check_history VALUES(?,?,?)", (shop_id,started.isoformat(),new_count))
         # Advance the last checked date only after the scan and saves finish successfully.
         conn.execute("UPDATE monitored_shops SET last_checked=? WHERE shop_id=?",
                      (started.isoformat(), shop_id))
