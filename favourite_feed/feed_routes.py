@@ -69,7 +69,7 @@ def action(listing_id):
         page = max(1, int(page))
     except ValueError:
         page = 1
-    return redirect(url_for("index", mode=request.form.get("mode", "unseen"), view="swipe" if request.form.get("view") == "swipe" else "grid", page=page))
+    return redirect(url_for("index", mode=request.form.get("mode", "unseen"), view="swipe" if request.form.get("view") == "swipe" else "grid", page=page, q=request.form.get("q", "")))
 
 
 def mark_page_seen():
@@ -109,7 +109,7 @@ def undo():
             conn.execute("UPDATE listings SET seen_at=?, liked=? WHERE listing_id=?",
                          (row["old_seen"], row["old_liked"], row["listing_id"]))
             conn.execute("DELETE FROM feed_actions WHERE action_id=?", (row["action_id"],))
-    return redirect(url_for("index", mode=request.form.get("mode", "unseen"), view="swipe" if request.form.get("view") == "swipe" else "grid"))
+    return redirect(url_for("index", mode=request.form.get("mode", "unseen"), view="swipe" if request.form.get("view") == "swipe" else "grid", q=request.form.get("q", ""), page=request.form.get("page", "1")))
 
 
 # Make the currency formatting helper available to all page templates.
@@ -164,6 +164,11 @@ def dashboard():
 
 
 # Build the main feed from saved listings, applying filters, display mode and pagination.
+def title_matches(title, query):
+    # Every search term must occur in the title, in any order.
+    return all(term in title.casefold() for term in query.casefold().split())
+
+
 def index():
     mode = request.args.get("mode", "unseen")
     with connect_database() as conn:
@@ -181,6 +186,9 @@ def index():
                 (mode == "liked" and r["liked"]) or
                 (mode == "seen" and r["seen_at"]) or
                 (mode == "unseen" and not r["seen_at"] and is_visible(r["title"], exclusions=filters["exclusions"], preferences=filters["preferences"], preferred_only=filters["preferred_only"], show_excluded=filters["show_excluded"]))]
+    q = request.args.get("q", "").strip()[:200] if mode == "seen" else ""
+    if q:
+        listings = [r for r in listings if title_matches(r["title"], q)]
     # Show recently marked favourites first; unseen swipe mode instead displays one listing at a time.
     if mode == "liked":
         listings.sort(key=lambda row: (row["seen_at"] or "", row["listing_id"]), reverse=True)
@@ -196,7 +204,7 @@ def index():
         page = 1
     page = min(max(1, page), total_pages)
     listings = listings[(page - 1) * page_size:page * page_size]
-    return render_template("feed.html", listings=listings, mode=mode,
+    return render_template("feed.html", listings=listings, mode=mode, q=q,
                            total_listings=total_listings, page=page, total_pages=total_pages,
                            refresh_status=refresh_jobs.snapshot(), breakdown=breakdown)
 
