@@ -16,7 +16,9 @@
 {% endif %}
 <h2>How would you like to check in?</h2>
 <div class="tracker-choices">
-<button type="button" id="guided-start" class="tracker-choice"><strong>Guided check-in</strong><span>Go through every question, one by one. Skip any question.</span></button>
+<button type="button" id="morning-start" class="tracker-choice"><strong>Morning check-in</strong><span>Sleep, waking and yesterday’s activities</span><span id="morning-count">7 questions</span></button>
+<button type="button" id="evening-start" class="tracker-choice"><strong>Evening check-in</strong><span>Today’s activities, mood and symptoms</span><span id="evening-count">46 questions</span></button>
+<button type="button" id="guided-start" class="tracker-choice"><strong>Full day check-in</strong><span>Go through every question, one by one. Skip any question.</span></button>
 <button type="button" id="quick-start" class="tracker-choice"><strong>Quick entry</strong><span>Choose a symptom or measurement to record right now.</span></button>
 </div>
 {# JavaScript fills these placeholders one question at a time. #}<section id="guided" hidden aria-label="Guided check-in">
@@ -25,6 +27,7 @@
 <h2 id="guided-question"></h2><p id="guided-help"></p>
 <div id="guided-fields"></div>
 <div class="tracker-actions"><button type="button" id="guided-back">Back</button><button type="button" id="guided-skip">Skip</button><button type="button" id="guided-next" class="tracker-primary">Next</button></div>
+<button type="button" id="guided-save" class="tracker-primary"{% if not storage_staging %} hidden{% endif %}>Save check-in so far</button>
 </section>
 {# JavaScript builds category, symptom and answer controls for individual entries. #}<section id="quick" hidden aria-label="Quick symptom entry">
 <div class="tracker-toolbar"><button type="button" id="quick-exit">← Choose a mode</button></div>
