@@ -20,4 +20,18 @@
   input.addEventListener("input", filter);
   clear.addEventListener("click", () => { input.value = ""; filter(); input.focus(); });
   filter();
+  // A feed link targets the exact seller ID, even if a previous search was restored.
+  function jumpToSeller() {
+    if (!/^#shop-\d+$/.test(location.hash)) return;
+    const target = document.getElementById(location.hash.slice(1));
+    if (!target) {
+      count.textContent = "This seller is no longer in your favourites.";
+      return;
+    }
+    input.value = "";
+    filter();
+    target.scrollIntoView({block:"start"});
+  }
+  jumpToSeller();
+  window.addEventListener("hashchange", jumpToSeller);
 })();
