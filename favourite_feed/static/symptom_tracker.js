@@ -13,7 +13,7 @@ const groups = [
   {name:"Periods and bleeding",items:[["Period / bleeding today","period"],["Period start or end date","date"],["Cycle changes or irregular periods","severity"],["Heavy bleeding or flooding","severity"]]},
   {name:"Pain & discomfort",items:[["Fibromyalgia pain","severity"],["Joint stiffness","severity"],["Headaches","severity"],["Migraines","severity"]]},
   {name:"Digestion",items:[["Bloating","severity"],["Digestive problems","severity"],["Heartburn","severity"],["Nausea","severity"]]},
-  {name:"Other physical symptoms",items:[["Rash / skin irritation","severity"],["Breathing difficulties","severity"],["Feeling dizzy or faint","severity"],["Heart palpitations","severity"],["Pins and needles / tingling hands or feet","severity"]]},
+  {name:"Other physical symptoms",items:[["Rash / skin irritation","yesno"],["Breathing difficulties","severity"],["Feeling dizzy or faint","severity"],["Heart palpitations","severity"],["Pins and needles / tingling hands or feet","severity"]]},
   {name:"Urinary and sexual health",items:[["UTI episode / recurrent UTIs","uti"],["Sex drive / low libido / fluctuations","libido"]]},
   {name:"Body measurements",items:[["Weight measurement","weight"]]}
 ];
@@ -23,7 +23,8 @@ const $=id=>document.getElementById(id);
 // Keep the editable diary in browser memory. In private storage mode the separate staging client loads and saves it explicitly.
 const diary=[];
 // Morning covers overnight and waking observations; evening covers the rest of the day.
-const morningNames=new Set(["Did you drink alcohol yesterday?","Did you socialise yesterday?","Difficulty sleeping / insomnia","Did you wake up refreshed?","Night sweats","Joint stiffness","Weight measurement"]);
+const questionLabel=name=>({"Did you work today?":"Are you working today?","Rash / skin irritation":"Do you have a rash or skin irritation?"}[name]||name);
+const morningNames=new Set(["Did you work today?","Rash / skin irritation","Did you drink alcohol yesterday?","Did you socialise yesterday?","Difficulty sleeping / insomnia","Did you wake up refreshed?","Night sweats","Joint stiffness","Weight measurement"]);
 let session="all", guidedQuestions=questions;
 let step=0, current=null;
 function sessionQuestions(mode){return questions.filter(q=>mode==="all"||(mode==="morning")===morningNames.has(q.name));}
@@ -135,7 +136,7 @@ function add(entry){
 function prefill(q,inputs){
   const saved=diary.find(item=>item.name===q.name);
   if(!saved)return;
-  inputs.answer.value=saved.answer;
+  inputs.answer.value=q.name==="Rash / skin irritation"&&["None","Mild","Moderate","Severe"].includes(saved.answer)?(saved.answer==="None"?"No":"Yes"):saved.answer;
   for(const extra of saved.extras){
     const split=extra.indexOf(": ");
     if(split<0)continue;
@@ -232,7 +233,7 @@ function showStep(){
     return;
   }
   const q=guidedQuestions[step];
-  $("guided-question").textContent=q.name;
+  $("guided-question").textContent=questionLabel(q.name);
   $("guided-help").textContent=q.category+" · "+(session==="morning"?"Morning":session==="evening"?"Evening":"Full day")+" · Answers remain unsaved until you save.";
   $("guided-progress").textContent=(step+1)+" of "+guidedQuestions.length;
   $("guided-bar").max=guidedQuestions.length;$("guided-bar").value=step+1;
@@ -336,7 +337,7 @@ function findQuestions(){
   const found=questions.filter(q=>(q.name+" "+q.category+" "+(aliases[q.name]||"")).toLowerCase().includes(term)).sort((a,b)=>a.name.localeCompare(b.name));
   if(!found.length)el("p",{text:"No matching questions"},matches);
   for(const q of found){
-    const b=el("button",{type:"button",text:q.name+" — "+q.category},matches);
+    const b=el("button",{type:"button",text:questionLabel(q.name)+" — "+q.category},matches);
     b.addEventListener("click",()=>{quickCategory=groups.findIndex(g=>g.name===q.category);quickSymptom=groups[quickCategory].items.findIndex(item=>item[0]===q.name);quickOptions();search.value="";matches.replaceChildren();$("quick-fields").scrollIntoView({block:"start"});});
   }
 }
