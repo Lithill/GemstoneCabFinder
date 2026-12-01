@@ -5,6 +5,7 @@ import requests
 from dotenv import load_dotenv
 
 from favourite_feed.database import PROJECT_ROOT
+from favourite_feed import api_usage
 
 # Use Etsy's application API rather than scraping its website.
 BASE_URL = "https://openapi.etsy.com/v3/application"
@@ -28,17 +29,22 @@ def etsy_get(endpoint, params=None):
     headers = get_headers()
     # Allow up to three attempts, spacing requests and retrying temporary network or server failures.
     for attempt in range(3):
+        api_usage.check_cooldown()
         time.sleep(REQUEST_INTERVAL)
+        api_usage.check_cooldown()
+        started = time.monotonic()
         try:
             response = SESSION.get(
                 f"{BASE_URL}/{endpoint.lstrip('/')}",
                 headers=headers, params=params, timeout=30
             )
         except (requests.Timeout, requests.ConnectionError):
+            api_usage.record(None, time.monotonic() - started)
             if attempt == 2:
                 raise
             time.sleep(5)
             continue
+        api_usage.record(response, time.monotonic() - started)
         # Stop on Etsy's rate limit rather than continuing to send requests.
         if response.status_code == 429:
             raise RuntimeError("Etsy API rate limit reached; stopping.")
