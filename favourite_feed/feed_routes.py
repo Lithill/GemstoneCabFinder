@@ -166,7 +166,7 @@ def dashboard():
 # Build the main feed from saved listings, applying filters, display mode and pagination.
 def title_matches(title, query):
     # Every search term must occur in the title, in any order.
-    return all(term in title.casefold() for term in query.casefold().split())
+    return all(term in title.casefold() for term in query.casefold().replace(",", " ").split())
 
 
 def index():
