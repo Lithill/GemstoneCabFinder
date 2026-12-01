@@ -10,6 +10,11 @@ def schedule(conn, shop, now=None, maximum=72):
         WHERE s.shop_id=? AND s.status='done' AND s.message NOT LIKE 'Skipped%'
         AND s.message NOT LIKE 'Baseline%'
         ORDER BY r.started_at DESC LIMIT 30""", (shop["shop_id"],)).fetchall()
+    # Prefer actual per-shop timestamps once the new history is available.
+    if conn.execute("SELECT 1 FROM sqlite_master WHERE name='seller_check_history' AND type='table'").fetchone():
+        actual = conn.execute("SELECT checked_at AS started_at,new_listings FROM seller_check_history WHERE shop_id=? ORDER BY checked_at DESC LIMIT 30", (shop["shop_id"],)).fetchall()
+        if actual:
+            rows = actual
     recent = [r for r in rows if datetime.fromisoformat(r["started_at"]) >= now-timedelta(days=30)]
     hours, reason = 6, "Learning seller activity"
     weekly = None
