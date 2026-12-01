@@ -1,6 +1,7 @@
 """Shared Etsy API observations, without storing credentials or request parameters."""
 import time
 import os
+import sqlite3
 from favourite_feed.database import connect_database
 
 
@@ -17,8 +18,17 @@ def setup(conn):
 
 def snapshot():
     with connect_database() as conn:
-        setup(conn)
-        return dict(conn.execute("SELECT * FROM etsy_api_usage WHERE id=1").fetchone())
+        # Most reads need no schema writes or write lock.
+        try:
+            row = conn.execute("SELECT * FROM etsy_api_usage WHERE id=1").fetchone()
+        except sqlite3.OperationalError as exc:
+            if "no such table" not in str(exc):
+                raise
+            row = None
+        if row is None:
+            setup(conn)
+            row = conn.execute("SELECT * FROM etsy_api_usage WHERE id=1").fetchone()
+        return dict(row)
 
 
 def check_cooldown(endpoint=""):
