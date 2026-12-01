@@ -17,6 +17,7 @@ def setup(conn):
     conn.execute("CREATE TABLE IF NOT EXISTS discovery_checked (shop_id INTEGER PRIMARY KEY, checked_at TEXT NOT NULL)")
     conn.execute("CREATE TABLE IF NOT EXISTS discovery_queue (shop_id INTEGER PRIMARY KEY, evidence TEXT, listing_id INTEGER)")
     conn.execute("CREATE TABLE IF NOT EXISTS discovery_run (id INTEGER PRIMARY KEY, terms TEXT, position INTEGER, status TEXT)")
+    conn.execute("CREATE TABLE IF NOT EXISTS discovery_failed_pages (position INTEGER PRIMARY KEY, status INTEGER NOT NULL)")
     conn.execute("INSERT OR IGNORE INTO discovery_settings VALUES (1,?)",(json.dumps(SEARCH_TERMS),))
 
 # Turn one search phrase per line into a unique list, preserving the original order.
@@ -42,17 +43,39 @@ def start():
         setup(conn)
         terms=conn.execute("SELECT terms FROM discovery_settings WHERE id=1").fetchone()[0]
         conn.execute("DELETE FROM discovery_queue")
+        conn.execute("DELETE FROM discovery_failed_pages")
         conn.execute("INSERT OR REPLACE INTO discovery_run VALUES (1,?,0,'running')",(terms,))
 
 # Perform one unit of work: check a queued seller or fetch one page of search results.
+def progress():
+    with connect_database() as conn:
+        setup(conn)
+        run=conn.execute("SELECT * FROM discovery_run WHERE id=1").fetchone()
+        if not run:
+            return None
+        terms=json.loads(run["terms"])
+        failed=[{"position":r["position"],"term":terms[r["position"]//3],"page":r["position"]%3+1,"status":r["status"]} for r in conn.execute("SELECT * FROM discovery_failed_pages ORDER BY position")]
+        return {"position":run["position"],"total":len(terms)*3,"failed":failed,"status":run["status"],"term":terms[run["position"]//3] if run["position"]<len(terms)*3 else "", "queued":conn.execute("SELECT COUNT(*) FROM discovery_queue").fetchone()[0]}
+
+
+def retry_failed():
+    with connect_database() as conn:
+        setup(conn)
+        run=conn.execute("SELECT * FROM discovery_run WHERE id=1").fetchone()
+        if not run or run["status"]!="complete_with_errors":
+            raise ValueError("Finish the current search first.")
+        conn.execute("UPDATE discovery_run SET status='retrying' WHERE id=1")
+
+
 def step():
     with connect_database() as conn:
         setup(conn)
         run=conn.execute("SELECT * FROM discovery_run WHERE id=1").fetchone()
-        if not run or run["status"]!="running":
+        if not run or run["status"] not in ("running","retrying"):
             return "Not running"
         terms=json.loads(run["terms"])
         pos=run["position"]
+        retry=conn.execute("SELECT position FROM discovery_failed_pages ORDER BY position LIMIT 1").fetchone() if run["status"]=="retrying" else None
         queued=conn.execute("SELECT * FROM discovery_queue ORDER BY shop_id LIMIT 1").fetchone()
     # Check queued sellers first, so each candidate can be assessed before fetching more listings.
     if queued:
@@ -86,14 +109,28 @@ def step():
             conn.execute("DELETE FROM discovery_queue WHERE shop_id=?",(sid,))
         return "Checked "+shop["shop_name"]
     # Each search term has three pages of up to 100 listings; stop once all pages and queued shops are processed.
-    if pos>=len(terms)*3:
+    if pos>=len(terms)*3 and not retry:
         with connect_database() as conn:
-            conn.execute("UPDATE discovery_run SET status='complete' WHERE id=1")
-        return "Search complete"
+            failed=conn.execute("SELECT 1 FROM discovery_failed_pages LIMIT 1").fetchone()
+            conn.execute("UPDATE discovery_run SET status=? WHERE id=1",("complete_with_errors" if failed else "complete",))
+        return "Search complete with skipped pages" if failed else "Search complete"
+    if retry:
+        pos=retry["position"]
     historical_ids,_=legacy_exclusions()
     # Integer division selects the search term; the remainder selects its page offset.
     term=terms[pos//3]
-    data=etsy_get("listings/active",{"keywords":term,"limit":100,"offset":(pos%3)*100,"sort_on":"score","buyer_country":"GB"})
+    try:
+        data=etsy_get("listings/active",{"keywords":term,"limit":100,"offset":(pos%3)*100,"sort_on":"score","buyer_country":"GB"})
+    except HTTPError as exc:
+        if exc.response is None or exc.response.status_code != 400:
+            raise
+        with connect_database() as conn:
+            conn.execute("INSERT OR REPLACE INTO discovery_failed_pages VALUES (?,400)",(pos,))
+            if retry:
+                conn.execute("UPDATE discovery_run SET status='complete_with_errors' WHERE id=1")
+                return "Search complete with skipped pages"
+            conn.execute("UPDATE discovery_run SET position=position+1 WHERE id=1")
+        return f"Skipped rejected page {pos%3+1} of {term} (HTTP 400)"
     with connect_database() as conn:
         for item in data["results"]:
             if not is_loose_cabochon(item.get("title") or ""):
@@ -121,7 +158,10 @@ def step():
             old=conn.execute("SELECT evidence FROM discovery_queue WHERE shop_id=?",(sid,)).fetchone()
             if old and EVIDENCE_RANK.get(evidence,0)>EVIDENCE_RANK.get(old["evidence"],0):
                 conn.execute("UPDATE discovery_queue SET evidence=?,listing_id=? WHERE shop_id=?",(evidence,listing_id,sid))
-        conn.execute("UPDATE discovery_run SET position=position+1 WHERE id=1")
+        if retry:
+            conn.execute("DELETE FROM discovery_failed_pages WHERE position=?",(pos,))
+        else:
+            conn.execute("UPDATE discovery_run SET position=position+1 WHERE id=1")
     return "Searched "+term
 
 # Apply a manual review decision; favourites are added to monitoring before their review status changes.
