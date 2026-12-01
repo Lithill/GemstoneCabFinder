@@ -8,7 +8,7 @@
   const indicator = document.getElementById("staging-save-state");
   const saveButton = document.getElementById("staging-save");
   const loadButton = document.getElementById("staging-load");
-  const modeButtons = [document.getElementById("guided-start"), document.getElementById("quick-start")];
+  const modeButtons = [document.getElementById("morning-start"), document.getElementById("evening-start"), document.getElementById("guided-save"),document.getElementById("guided-start"), document.getElementById("quick-start")];
   const modeSections = [document.getElementById("guided"), document.getElementById("quick")];
   // Disable editing while a date is unloaded or an asynchronous operation is underway.
   function lockEditing(locked) {
