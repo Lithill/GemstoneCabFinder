@@ -35,7 +35,11 @@ def register_seller_routes(app, refresh_lock):
                     message="Search started."
                 # The browser requests one search step at a time and receives a JSON progress message.
                 elif operation=="step":
-                    return jsonify(message=discovery.step())
+                    message=discovery.step()
+                    return jsonify(message=message, progress=discovery.progress())
+                elif operation=="retry_failed":
+                    discovery.retry_failed()
+                    message="Search started."
                 elif operation == "favourite_import_all":
                     from favourite_feed import shop_import_jobs
                     sid = int(request.form.get("shop_id",""))
@@ -79,7 +83,7 @@ def register_seller_routes(app, refresh_lock):
                 AND NOT EXISTS (SELECT 1 FROM monitored_shops m WHERE m.shop_id=d.shop_id)
                 ORDER BY CASE evidence WHEN 'Likely WYSIWYG' THEN 0 WHEN 'Likely random selection' THEN 2 ELSE 1 END, name""").fetchall()
             queued=conn.execute("SELECT COUNT(*) FROM discovery_queue").fetchone()[0]
-        return render_template("discover.html",terms=terms,run=run,pending=pending,queued=queued,message=message)
+        return render_template("discover.html",terms=terms,run=run,pending=pending,queued=queued,message=message,progress=discovery.progress())
 
 
     @app.route("/favourite-shops", methods=["GET", "POST"])
