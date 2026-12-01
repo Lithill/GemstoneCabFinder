@@ -4,7 +4,10 @@
 {% if demo %}<p><strong>Demo:</strong> checks only the three sample shops.</p>{% endif %}
 <p>You can browse other pages while the refresh runs. Progress is saved in the database. If you close the browser or lock your phone, processing may pause; reopening the site resumes it.</p>
 <section><h2>Etsy API allowance</h2><p id="api-allowance">No allowance recorded yet.</p><p id="api-cooldown"></p></section>
-<button id="start">Start / resume refresh</button> <button id="pause">Pause</button>
+<p>Smart refresh checks only sellers due now. Full refresh checks every active seller. Either button resumes an unfinished run first.</p>
+<label>Maximum smart interval <select id="maximum"><option value="12">12 hours</option><option value="24">24 hours</option><option value="48">48 hours</option><option value="72" selected>72 hours</option></select></label>
+<p id="due"></p><button id="smart">Smart refresh</button> <button id="start">Full refresh / resume</button>
+<details><summary>Seller checking schedule</summary><ul id="schedule"></ul></details> <button id="pause">Pause</button>
 <p><progress id="progress" value="0" max="1" style="width:100%;height:22px"></progress></p>
 <h2 id="status" aria-live="polite">Loading…</h2><p id="counts"></p><p id="current"></p><p id="last"></p><ul id="failures"></ul>
 <a href="/">Browse gemstones</a>
@@ -26,7 +29,7 @@ async function show(){
  el('api-allowance').textContent=(u.daily_remaining==null?'Daily allowance unknown':u.daily_remaining+' / '+(u.daily_limit??'?')+' daily requests remaining')+' · '+(u.second_remaining==null?'Per-second allowance unknown':u.second_remaining+' / '+(u.second_limit??'?')+' remaining at last response')+' · '+(u.requests||0)+' recorded attempts'+(u.observed?' · Last response: '+format(u.observed*1000):'');
  el('api-cooldown').textContent=u.cooldown_until>Date.now()/1000?'Etsy cooldown until '+format(u.cooldown_until*1000):'';
  el('progress').max=Math.max(1,s.total||0);el('progress').value=s.done||0;
- el('status').textContent=s.status==='never'?'No refresh recorded':s.status+' · '+s.done+' / '+s.total+' shops';
+ el('status').textContent=s.status==='never'?'No refresh recorded':(s.mode||'full')+' · '+s.status+' · '+s.done+' / '+s.total+' shops';
  el('counts').textContent=(s.new_listings||0)+' new listings · '+(s.baselines||0)+' baselines · '+(s.failures||0)+' failures';
  el('current').textContent=s.last_shop?'Last checked: '+s.last_shop:'';
  el('last').textContent='Started: '+format(s.started_at)+(s.finished_at?' · Finished: '+format(s.finished_at):'');
@@ -35,7 +38,11 @@ async function show(){
  }catch(e){el('status').textContent='Unable to read refresh status: '+e.message;}
 }
 // Start or resume a tracked refresh and request updated exchange rates separately.
-el('start').onclick=async()=>{try{await api('/refresh/start','POST');api('/refresh/rates','POST').catch(()=>{});await show();}catch(e){alert(e.message);}};
+async function start(mode){try{await api('/refresh/start?mode='+mode+'&maximum='+el('maximum').value,'POST');api('/refresh/rates','POST').catch(()=>{});await show();}catch(e){alert(e.message);}}
+el('start').onclick=()=>start('full');
+el('smart').onclick=()=>start('smart');
+async function schedule(){try{const rows=await api('/refresh/schedule?maximum='+el('maximum').value);el('due').textContent=rows.filter(r=>r.due).length+' of '+rows.length+' sellers due now';el('schedule').replaceChildren();for(const r of rows){const li=document.createElement('li');li.textContent=r.shop_name+' · '+r.hours+'h · '+r.reason+' · '+(r.due?'Due now':format(r.next_due))+(r.weekly==null?'':' · '+r.weekly+' new stones/week');el('schedule').appendChild(li);}}catch(e){el('due').textContent='Schedule unavailable';}}
+el('maximum').onchange=schedule;setInterval(schedule,30000);schedule();
 el('pause').onclick=async()=>{try{await api('/refresh/pause','POST');await show();}catch(e){alert(e.message);}};
 // Poll the display every two seconds; the shared refresh worker performs the actual steps.
 setInterval(show,2000);show();
