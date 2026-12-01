@@ -3,6 +3,7 @@
 {# Display the tracked refresh controls, progress and per-shop failures. #}<main style="max-width:650px">
 {% if demo %}<p><strong>Demo:</strong> checks only the three sample shops.</p>{% endif %}
 <p>You can browse other pages while the refresh runs. Progress is saved in the database. If you close the browser or lock your phone, processing may pause; reopening the site resumes it.</p>
+<section><h2>Etsy API allowance</h2><p id="api-allowance">No allowance recorded yet.</p><p id="api-cooldown"></p></section>
 <button id="start">Start / resume refresh</button> <button id="pause">Pause</button>
 <p><progress id="progress" value="0" max="1" style="width:100%;height:22px"></progress></p>
 <h2 id="status" aria-live="polite">Loading…</h2><p id="counts"></p><p id="current"></p><p id="last"></p><ul id="failures"></ul>
@@ -21,6 +22,9 @@ function format(iso){return iso?new Date(iso).toLocaleString('en-GB',{timeZone:'
 async function show(){
  try{
  const s=await api('/refresh/status');
+ const u=s.api_usage||{};
+ el('api-allowance').textContent=(u.daily_remaining==null?'Daily allowance unknown':u.daily_remaining+' / '+(u.daily_limit??'?')+' daily requests remaining')+' · '+(u.second_remaining==null?'Per-second allowance unknown':u.second_remaining+' / '+(u.second_limit??'?')+' remaining at last response')+' · '+(u.requests||0)+' recorded attempts'+(u.observed?' · Last response: '+format(u.observed*1000):'');
+ el('api-cooldown').textContent=u.cooldown_until>Date.now()/1000?'Etsy cooldown until '+format(u.cooldown_until*1000):'';
  el('progress').max=Math.max(1,s.total||0);el('progress').value=s.done||0;
  el('status').textContent=s.status==='never'?'No refresh recorded':s.status+' · '+s.done+' / '+s.total+' shops';
  el('counts').textContent=(s.new_listings||0)+' new listings · '+(s.baselines||0)+' baselines · '+(s.failures||0)+' failures';
