@@ -3,7 +3,7 @@ import json
 from datetime import datetime, timezone
 from favourite_feed.database import connect_database
 from favourite_feed.etsy_api import etsy_get
-from favourite_feed.refresh import store_listing
+from favourite_feed.refresh import store_listing, batch_images
 
 
 def setup(conn):
@@ -51,13 +51,17 @@ def step(sid):
         with connect_database() as conn:
             conn.execute("UPDATE shop_import_jobs SET pending=?,offset=?,total=?,last_page=? WHERE shop_id=?",
                          (json.dumps(pending),row["offset"]+len(pending),page.get("count"),int(len(pending)<100),sid))
+    # Keep the existing five-item resumable step, but fetch its new photos together.
+    ids = [item["listing_id"] for item in pending[:5]]
+    with connect_database() as conn:
+        known_ids = {r[0] for r in conn.execute("SELECT listing_id FROM listings WHERE shop_id=?", (sid,))}
+    photos = batch_images([i for i in ids if i not in known_ids])
     for item in pending[:5]:
-        with connect_database() as conn:
-            known = conn.execute("SELECT 1 FROM listings WHERE listing_id=?", (item["listing_id"],)).fetchone()
+        known = item["listing_id"] in known_ids
         added = 0
         if not known:
             published = int(item.get("original_creation_timestamp") or item.get("creation_timestamp") or 0)
-            added = store_listing(sid,item,published,datetime.now(timezone.utc))
+            added = store_listing(sid,item,published,datetime.now(timezone.utc), images=photos.get(item["listing_id"]))
         # A successful listing is durable before advancing the queue. Retries skip existing IDs.
         pending.pop(0)
         with connect_database() as conn:
