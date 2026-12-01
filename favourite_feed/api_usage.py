@@ -1,5 +1,6 @@
 """Shared Etsy API observations, without storing credentials or request parameters."""
 import time
+import os
 from favourite_feed.database import connect_database
 
 
@@ -20,8 +21,16 @@ def snapshot():
         return dict(conn.execute("SELECT * FROM etsy_api_usage WHERE id=1").fetchone())
 
 
-def check_cooldown():
-    if snapshot()["cooldown_until"] > time.time():
+def check_cooldown(endpoint=""):
+    state = snapshot()
+    if state["cooldown_until"] > time.time():
+        raise RuntimeError("Etsy API rate limit reached; stopping.")
+
+
+    # Reserve requests for monitored shops; stale observations must not block forever.
+    # Discovery marketplace searches and seller lookups are optional work.
+    reserve = max(0, int(os.getenv("ETSY_DISCOVERY_RESERVE", "200")))
+    if endpoint.lstrip("/") == "listings/active" and state["daily_remaining"] is not None and state["observed"] and time.time() - state["observed"] < 300 and state["daily_remaining"] <= reserve:
         raise RuntimeError("Etsy API rate limit reached; stopping.")
 
 
