@@ -2,6 +2,7 @@ import re
 from urllib.parse import urlsplit
 from datetime import datetime, timezone
 from favourite_feed.database import ensure_shop_baseline, connect_database
+from favourite_feed.api_usage import tracked
 from favourite_feed.etsy_api import etsy_get, find_shop_by_name
 from favourite_feed.refresh import store_listing, batch_images
 
@@ -50,6 +51,7 @@ def add_shop(value, *, expected_id=None):
 
 
 # Explicitly import a small number of recent active listings, including those from before monitoring began.
+@tracked("Recent import")
 def import_recent(sid, limit):
     if limit not in (5,10,20):
         raise ValueError("Invalid import limit.")
@@ -71,6 +73,7 @@ def import_recent(sid, limit):
 
 
 # Walk every active listing page, skipping saved IDs so retries preserve review status.
+@tracked("Bulk import")
 def import_all(sid):
     with connect_database() as conn:
         if not conn.execute("SELECT 1 FROM monitored_shops WHERE shop_id=?", (sid,)).fetchone():
