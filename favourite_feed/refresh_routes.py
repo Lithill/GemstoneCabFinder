@@ -1,6 +1,6 @@
 """Refresh endpoints; share the application refresh lock with seller management."""
 from flask import jsonify, render_template, request, abort
-from favourite_feed import database, refresh_jobs
+from favourite_feed import database, refresh_jobs, api_usage
 from favourite_feed.database import connect_database
 from favourite_feed.currency import update_rates
 from favourite_feed.refresh import refresh_shop
@@ -16,7 +16,9 @@ def register_refresh_routes(app, refresh_lock):
     # Return saved progress as JSON (structured data the browser can read).
     @app.get("/refresh/status")
     def refresh_status():
-        return jsonify(refresh_jobs.snapshot())
+        state = refresh_jobs.snapshot()
+        state["api_usage"] = api_usage.snapshot()
+        return jsonify(state)
 
     # Start or resume a saved refresh run.
     @app.post("/refresh/start")
@@ -31,7 +33,12 @@ def register_refresh_routes(app, refresh_lock):
     # Process one queued shop through the resumable refresh system.
     @app.post("/refresh/step")
     def refresh_step():
-        return jsonify(refresh_jobs.step())
+        if not refresh_lock.acquire(blocking=False):
+            return jsonify(error="Another Etsy operation is running."), 409
+        try:
+            return jsonify(refresh_jobs.step())
+        finally:
+            refresh_lock.release()
 
     # Display the refresh interface, indicating whether the demo database is in use.
     @app.get("/refresh")
