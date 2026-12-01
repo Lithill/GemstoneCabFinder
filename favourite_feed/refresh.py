@@ -75,12 +75,12 @@ def store_listing(shop_id, item, published_at, started, *, images=None):
               published_at, started.isoformat()))
         # Only save photos when a new listing was actually inserted.
         if result.rowcount:
-            for image in images:
-                url = image.get("url_fullxfull") or image.get("url_570xN")
-                if url:
-                    conn.execute("""INSERT OR IGNORE INTO listing_images
-                        (image_id, listing_id, image_url, image_rank) VALUES (?, ?, ?, ?)""",
-                        (image["listing_image_id"], listing_id, url, image.get("rank")))
+            # Insert the photo rows together within the existing atomic listing transaction.
+            photo_rows = [(image["listing_image_id"], listing_id,
+                           image.get("url_fullxfull") or image.get("url_570xN"), image.get("rank"))
+                          for image in images if image.get("url_fullxfull") or image.get("url_570xN")]
+            conn.executemany("""INSERT OR IGNORE INTO listing_images
+                (image_id, listing_id, image_url, image_rank) VALUES (?, ?, ?, ?)""", photo_rows)
             return 1
     return 0
 
@@ -119,12 +119,10 @@ def refresh_shop(shop):
         offset += len(rows)
         if offset >= data["count"] or int(rows[-1]["creation_timestamp"]) < cutoff:
             break
+    # Read known IDs and the baseline together, without holding a connection during Etsy requests.
     with connect_database() as conn:
         known = {row[0] for row in conn.execute(
             "SELECT listing_id FROM listings WHERE shop_id=?", (shop_id,))}
-    # Do not import pre-baseline listings merely because of the overlap.
-    # For subsequent checks the overlap may recover delayed API results.
-    with connect_database() as conn:
         baseline = conn.execute("SELECT baseline_at FROM monitored_shops WHERE shop_id=?",
                                 (shop_id,)).fetchone()[0]
     baseline_ts = int(datetime.fromisoformat(baseline).timestamp())
