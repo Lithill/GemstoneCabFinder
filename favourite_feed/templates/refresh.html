@@ -43,7 +43,8 @@ async function start(mode){try{await api('/refresh/start?mode='+mode+'&maximum='
 el('start').onclick=()=>start('full');
 el('smart').onclick=()=>start('smart');
 async function schedule(){try{const rows=await api('/refresh/schedule?maximum='+el('maximum').value);el('due').textContent=rows.filter(r=>r.due).length+' of '+rows.length+' sellers due now';el('schedule').replaceChildren();for(const r of rows){const li=document.createElement('li');li.textContent=r.shop_name+' · '+r.hours+'h · '+r.reason+' · '+(r.due?'Due now':format(r.next_due))+(r.weekly==null?'':' · '+r.weekly+' new stones/week');el('schedule').appendChild(li);}}catch(e){el('due').textContent='Schedule unavailable';}}
-el('maximum').onchange=schedule;setInterval(schedule,30000);schedule();
+try{const saved=localStorage.getItem('smart-refresh-maximum');if(['12','24','48','72'].includes(saved))el('maximum').value=saved;}catch(e){}
+el('maximum').onchange=()=>{try{localStorage.setItem('smart-refresh-maximum',el('maximum').value);}catch(e){}schedule();};setInterval(schedule,30000);schedule();
 el('pause').onclick=async()=>{try{await api('/refresh/pause','POST');await show();}catch(e){alert(e.message);}};
 // Poll the display every two seconds; the shared refresh worker performs the actual steps.
 setInterval(show,2000);show();
