@@ -38,6 +38,7 @@ QUESTIONS = {
     "UTI episode / recurrent UTIs": "uti",
     "Sex drive / low libido / fluctuations": "libido",
     "Weight measurement": "weight",
+    "Rash / skin irritation": "severity",
     "Joint stiffness": "severity",
     "Did you wake up refreshed?": "yesno",
     "Overall mood": "mood",
