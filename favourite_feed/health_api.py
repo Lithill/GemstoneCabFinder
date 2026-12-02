@@ -494,3 +494,14 @@ def refreshed_mornings(days):
             rows.append({"day": day.isoformat(), "refreshed": answer(current, "Did you wake up refreshed?"), "factors": factors})
         previous = current
     return jsonify(rows=rows)
+
+
+@health_api.get("/wellbeing/<int:days>")
+def wellbeing_patterns(days):
+    from favourite_feed.health_wellbeing import compare_wellbeing
+    from favourite_feed.health_entries import get_many_validated
+    if days not in (30, 90, 180):
+        abort(400)
+    path = _vault_path()
+    return jsonify(rows=compare_wellbeing(date.today(), days,
+        lambda d: get_many_validated(d, QUESTIONS, path=path)))
