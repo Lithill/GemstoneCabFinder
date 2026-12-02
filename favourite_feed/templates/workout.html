@@ -22,7 +22,7 @@
 {% for n in range(1, (values.sets if values else 2)+1) %}<label><input type="checkbox" name="completed_set" value="{{ n }}" {% if n in checked.get(i,[]) %}checked{% endif %}>Set {{ n }}</label>{% endfor %}
 </div><button name="done" value="0">Save set progress</button>
 <button name="done" value="1">✓ Complete all &amp; next</button>
-</form></details>{% endfor %}
+</form><div class="rest-timer"><button type="button" class="rest-start">Start 1-minute rest</button> <strong class="rest-display" role="timer">1:00</strong> <button type="button" class="rest-cancel" hidden>Cancel</button><p class="rest-status" role="status"></p></div></details>{% endfor %}
 <h2>Workout history</h2>
 {% if history %}<div style="overflow-x:auto"><table><thead><tr><th>Date</th><th>Exercise</th><th>kg</th><th>Sets × reps / seconds</th></tr></thead><tbody>{% for row in history %}<tr><td>{{ row.day }}</td><td>{{ exercises[row.exercise][0] }}</td><td>{{ row.weight|round(2) }}</td><td>{{ row.sets }} × {{ row.reps }}{% if row.exercise==hold_exercise %} sec{% endif %}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p>Previous completed exercises will appear here.</p>{% endif %}
 <p>One workout per UK calendar day. Logs are stored on this dashboard's server; anyone with access to the dashboard can view them.</p>
@@ -45,4 +45,30 @@ for(const form of document.querySelectorAll('.workout details form')){
     if(form.reportValidity())form.requestSubmit(form.querySelector('button[value="0"]'));
   });
 }
+
+// One active rest timer, retained across set-saving page reloads.
+(()=>{
+ const key='arm-workout-rest-v1';
+ const timers=[...document.querySelectorAll('.rest-timer')];
+ let active=null, audio=null, interval=null;
+ function store(){try{if(active)sessionStorage.setItem(key,JSON.stringify(active));else sessionStorage.removeItem(key)}catch(e){}}
+ function unlock(){try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume().catch(()=>{})}catch(e){}}
+ function alarm(){try{if(audio&&audio.state==='running'){for(let i=0;i<3;i++){const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*.35;o.frequency.value=880;g.gain.setValueAtTime(.15,t);g.gain.exponentialRampToValueAtTime(.001,t+.25);o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+.26)}}}catch(e){}try{navigator.vibrate?.([200,100,200])}catch(e){}}
+ function render(){
+   if(!active)return;
+   const t=timers[active.index];if(!t){active=null;store();return}
+   const left=Math.max(0,Math.ceil((active.end-Date.now())/1000));
+   t.querySelector('.rest-display').textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
+   if(!left){clearInterval(interval);active=null;store();t.querySelector('.rest-cancel').hidden=true;t.querySelector('.rest-start').textContent='Start 1-minute rest';t.querySelector('.rest-status').textContent='Rest finished — ready for your next set!';alarm();return}
+   t.querySelector('.rest-cancel').hidden=false;t.querySelector('.rest-start').textContent='Restart 1-minute rest';
+ }
+ function cancel(){if(active){const t=timers[active.index];if(t){t.querySelector('.rest-display').textContent='1:00';t.querySelector('.rest-status').textContent='';t.querySelector('.rest-cancel').hidden=true;t.querySelector('.rest-start').textContent='Start 1-minute rest'}}active=null;clearInterval(interval);store()}
+ timers.forEach((t,index)=>{
+   t.querySelector('.rest-start').addEventListener('click',()=>{unlock();cancel();t.querySelector('.rest-status').textContent='Resting…';active={index,end:Date.now()+60000};store();render();interval=setInterval(render,200)});
+   t.querySelector('.rest-cancel').addEventListener('click',cancel);
+ });
+ document.addEventListener('pointerdown',()=>{if(active)unlock()},{passive:true});
+ document.addEventListener('visibilitychange',render);
+ try{const saved=JSON.parse(sessionStorage.getItem(key)||'null');if(saved&&Number.isInteger(saved.index)&&Number.isFinite(saved.end)&&timers[saved.index]){active=saved;timers[saved.index].querySelector('.rest-status').textContent='Resting…';render();if(active)interval=setInterval(render,200)}}catch(e){}
+})();
 </script></body></html>
