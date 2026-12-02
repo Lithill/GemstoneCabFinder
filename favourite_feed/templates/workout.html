@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Arm Workout Tracker</title><link rel="stylesheet" href="{{ url_for('static',filename='feed.css') }}">
 <style>
 .workout{max-width:650px;margin:auto;padding:16px}.workout details{border:1px solid #aaa;border-radius:10px;padding:14px;margin:12px 0}.workout summary{cursor:pointer;font-weight:bold}.workout label{display:flex;flex-direction:column;gap:4px;min-width:0}.workout input{width:100%;box-sizing:border-box;font-size:16px;padding:9px}.workout-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.workout button{margin-top:12px;padding:12px}.workout progress{width:100%;height:18px}.workout table{width:100%;font-size:14px}.workout td,.workout th{text-align:left;padding:6px}.workout .completed{border-color:#43845a}
-</style></head><body>
+.exercise-demo{display:block;width:100%;max-width:400px;margin:12px auto;border-radius:8px}.set-ticks{display:flex;flex-wrap:wrap;gap:12px;margin:14px 0}.workout .set-ticks label{align-items:center;cursor:pointer}.workout .set-ticks input{appearance:none;width:36px;height:36px;border:2px solid #888;border-radius:50%;margin:0;display:grid;place-items:center}.workout .set-ticks input:checked{background:#43845a;border-color:#43845a;color:white}.workout .set-ticks input:checked:after{content:"✓";font-size:22px}.workout .set-ticks input:focus-visible{outline:3px solid currentColor}</style></head><body>
 <header><h1>Arm Workout Tracker</h1><nav><a href="{{ url_for('dashboard') }}">Dashboard</a></nav></header>
 <main class="workout">
 <p>{{ today }} · {{ current.values()|selectattr('done')|list|length }} / {{ exercises|length }} completed</p>
@@ -14,14 +14,35 @@
 {% set i=loop.index0 %}{% set saved=current.get(i) %}{% set last=previous.get(i) %}{% set values=saved or last %}
 <details {% if i==active %}open{% endif %} {% if saved and saved.done %}class="completed"{% endif %}>
 <summary>{{ '✓' if saved and saved.done else loop.index ~ '.' }} {{ name }}{% if saved and saved.done %} · {{ saved.weight|round(2) }} kg{% endif %}</summary>
-<p><strong>{{ group }}</strong> · {{ instruction }}</p>
+<p><strong>{{ group }}</strong> · {{ instruction }}</p><img class="exercise-demo" src="{{ images[i] }}" alt="{{ name }} demonstration" loading="lazy" width="400" height="400"><small>Demonstration: <a href="https://www.healthline.com/health/dumbbell-exercises-for-arms">Healthline</a></small>
 {% if last %}<p>Last workout: {{ last.weight|round(2) }} kg · {{ last.sets }} × {{ last.reps }} ({{ last.day }})</p>{% endif %}
 <form method="post"><input type="hidden" name="exercise" value="{{ i }}">
 <div class="workout-fields"><label>Weight (kg)<input name="weight" type="number" min="0" max="500" step="any" value="{{ values.weight if values else '' }}" required></label><label>Sets<input name="sets" type="number" min="1" max="100" value="{{ values.sets if values else 2 }}" required></label><label>Reps / set<input name="reps" type="number" min="1" max="1000" value="{{ values.reps if values else 10 }}" required></label></div>
-<button name="done" value="1">{{ 'Update completed exercise' if saved and saved.done else '✓ Complete & next' }}</button>
-<button name="done" value="0">{{ 'Mark incomplete' if saved and saved.done else 'Save without completing' }}</button>
+<div class="set-ticks" data-checked='{{ checked.get(i, [])|tojson }}'>
+{% for n in range(1, (values.sets if values else 2)+1) %}<label><input type="checkbox" name="completed_set" value="{{ n }}" {% if n in checked.get(i,[]) %}checked{% endif %}>Set {{ n }}</label>{% endfor %}
+</div><button name="done" value="0">Save set progress</button>
+<button name="done" value="1">✓ Complete all &amp; next</button>
 </form></details>{% endfor %}
 <h2>Workout history</h2>
 {% if history %}<div style="overflow-x:auto"><table><thead><tr><th>Date</th><th>Exercise</th><th>kg</th><th>Sets × reps</th></tr></thead><tbody>{% for row in history %}<tr><td>{{ row.day }}</td><td>{{ exercises[row.exercise][0] }}</td><td>{{ row.weight|round(2) }}</td><td>{{ row.sets }} × {{ row.reps }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p>Previous completed exercises will appear here.</p>{% endif %}
 <p>One workout per UK calendar day. Logs are stored on this dashboard's server; anyone with access to the dashboard can view them.</p>
-</main></body></html>
+</main><script>
+for(const form of document.querySelectorAll('.workout details form')){
+  const count=form.elements.sets, ticks=form.querySelector('.set-ticks');
+  function rebuild(){
+    const selected=new Set([...ticks.querySelectorAll('input:checked')].map(x=>x.value));
+    const n=Number(count.value);
+    if(!Number.isInteger(n)||n<1||n>100)return;
+    ticks.replaceChildren();
+    for(let i=1;i<=n;i++){
+      const label=document.createElement('label'), box=document.createElement('input');
+      box.type='checkbox';box.name='completed_set';box.value=String(i);box.checked=selected.has(box.value);
+      label.append(box,document.createTextNode('Set '+i));ticks.append(label);
+    }
+  }
+  count.addEventListener('input',rebuild);
+  ticks.addEventListener('change',()=>{
+    if(form.reportValidity())form.requestSubmit(form.querySelector('button[value="0"]'));
+  });
+}
+</script></body></html>
