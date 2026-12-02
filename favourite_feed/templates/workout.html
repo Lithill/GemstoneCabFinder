@@ -83,4 +83,25 @@ for(const form of document.querySelectorAll('.workout details form')){
  document.addEventListener('visibilitychange',render);
  try{const saved=JSON.parse(sessionStorage.getItem(key)||'null');if(saved&&Number.isInteger(saved.index)&&Number.isFinite(saved.end)&&timers[saved.index]){active=saved;timers[saved.index].querySelector('.rest-status').textContent='Resting…';render();if(active)interval=setInterval(render,200)}}catch(e){}
 })();
+
+(()=>{
+ const key='arm-workout-scroll-v1';
+ const panels=[...document.querySelectorAll('.workout details')];
+ for(const panel of panels){
+   const form=panel.querySelector('form');
+   form.addEventListener('submit',()=>{
+     const boxes=[...form.querySelectorAll('input[name="completed_set"]')];
+     const complete=boxes.length>0&&boxes.every(box=>box.checked);
+     try{sessionStorage.setItem(key,JSON.stringify({index:panels.indexOf(panel),y:window.scrollY,complete,open:panels.map(p=>p.open)}))}catch(e){}
+   });
+ }
+ let saved;
+ try{saved=JSON.parse(sessionStorage.getItem(key)||'null');sessionStorage.removeItem(key)}catch(e){}
+ if(!saved||!panels[saved.index])return;
+ const panel=panels[saved.index];
+ const next=saved.complete?panels.find((p,i)=>i>saved.index&&p.open):null;
+ if(!next){panels.forEach((p,i)=>{p.open=Boolean(saved.open?.[i])});panel.open=true;}
+ function restore(){if(next){next.scrollIntoView({block:'start'});}else{window.scrollTo(0,saved.y);}}
+ requestAnimationFrame(()=>requestAnimationFrame(restore));
+})();
 </script></body></html>
