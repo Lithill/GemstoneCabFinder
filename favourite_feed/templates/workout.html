@@ -89,7 +89,31 @@ for(const form of document.querySelectorAll('.workout details form')){
  const panels=[...document.querySelectorAll('.workout details')];
  for(const panel of panels){
    const form=panel.querySelector('form');
-   form.addEventListener('submit',()=>{
+   form.addEventListener('submit',async(event)=>{
+     event.preventDefault();
+     if(form.dataset.saving)return;
+     form.dataset.saving='1';
+     const data=new FormData(form,event.submitter);
+     const controls=[...form.querySelectorAll('input,button')];
+     controls.forEach(c=>c.disabled=true);
+     try{
+       const response=await fetch(form.action||location.href,{method:'POST',body:data,credentials:'same-origin'});
+       if(!response.ok)throw Error('Save failed');
+       const doc=new DOMParser().parseFromString(await response.text(),'text/html');
+       const fresh=[...doc.querySelectorAll('.workout details')];
+       if(fresh.length!==panels.length)throw Error('Unexpected response');
+       const index=panels.indexOf(panel);
+       panel.querySelector('summary').innerHTML=fresh[index].querySelector('summary').innerHTML;
+       panel.classList.toggle('completed',fresh[index].classList.contains('completed'));
+       const main=document.querySelector('.workout'), remote=doc.querySelector('.workout');
+       main.querySelector('progress').value=remote.querySelector('progress').value;
+       main.querySelector('p').textContent=remote.querySelector('p').textContent;
+       const nextLabel=main.querySelector('progress').nextElementSibling;
+       nextLabel.replaceWith(remote.querySelector('progress').nextElementSibling);
+       if(panel.classList.contains('completed')){const next=panels.find((p,i)=>i>index&&!p.classList.contains('completed'));if(next){panel.open=false;next.open=true;next.scrollIntoView({block:'start'});}}
+     }catch(e){alert('Could not confirm saved progress. Please try saving again.');}
+     finally{controls.forEach(c=>c.disabled=false);delete form.dataset.saving;}
+     return;
      const boxes=[...form.querySelectorAll('input[name="completed_set"]')];
      const complete=boxes.length>0&&boxes.every(box=>box.checked);
      try{sessionStorage.setItem(key,JSON.stringify({index:panels.indexOf(panel),y:window.scrollY,complete,open:panels.map(p=>p.open)}))}catch(e){}
