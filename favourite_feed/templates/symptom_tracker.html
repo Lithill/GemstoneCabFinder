@@ -60,7 +60,7 @@
 </div>
 {% if storage_staging %}
 {# Calendar and trend controls are populated by the separate insights scripts. #}<section id="insights-panel" hidden aria-label="Symptom insights">
-<h2>Calendar &amp; trends</h2><p>Choose a tool below. Open the calendar to review individual days, or explore a question to see its pattern over time.</p>
+<h2>Calendar &amp; trends</h2><details class="health-tool" open><summary>Refreshed mornings calendar</summary><label for="refresh-month">Month</label><input type="month" id="refresh-month"><p>Green = refreshed; red = not refreshed; grey = not recorded.</p><div id="refresh-calendar" class="insight-calendar"></div><p id="refresh-day-detail" role="status"></p></details><p>Choose a tool below. Open the calendar to review individual days, or explore a question to see its pattern over time.</p>
 <details class="health-tool" open><summary>Explore every health question</summary>
 <label for="chart-question">Question</label><select id="chart-question"><option>Loading questions…</option></select>
 <label for="chart-second">Compare another severity question (optional)</label><select id="chart-second"><option value="">None</option></select>
@@ -128,7 +128,7 @@
 {% endif %}
 {% if storage_staging %}
 {# Provide report links and controls for descriptive comparisons of recorded data. #}<section id="impact-panel" hidden aria-label="Impact analysis">
-<h2>My insights</h2><p>Choose a comparison below. Expand only the analysis you need.</p>
+<h2>My insights</h2><details class="health-tool" open><summary>What helps me wake up refreshed?</summary><label for="refresh-days">Look back</label><select id="refresh-days"><option>30</option><option selected>90</option><option>180</option></select><button type="button" id="refresh-load">Show patterns</button><p id="refresh-status" role="status"></p><div id="refresh-results"></div></details><p>Choose a comparison below. Expand only the analysis you need.</p>
 <details class="health-tool" open><summary>Explore what helps or worsens my symptoms</summary>
 <p>Compare recorded choices and other symptoms together. Lower severity is not necessarily a reason to change an activity; consider benefits, enjoyment and other health outcomes too.</p>
 <label for="choice-symptom">Symptom</label><select id="choice-symptom"><option>Fatigue / lacking in energy</option></select>
@@ -213,4 +213,4 @@
 {% if storage_staging %}<script src="{{ url_for('static',filename='health_social_patterns.js') }}" defer></script>{% endif %}
 {% if storage_staging %}<script src="{{ url_for('static',filename='health_chart_explorer.js') }}" defer></script>{% endif %}
 {% if storage_staging %}<script src="{{ url_for('static',filename='health_choice_patterns.js') }}" defer></script>{% endif %}
-</body></html>
+{% if storage_staging %}<script src="{{ url_for('static',filename='health_refreshed.js') }}" defer></script>{% endif %}</body></html>
