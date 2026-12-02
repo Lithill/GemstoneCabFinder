@@ -14,10 +14,10 @@
 {% set i=loop.index0 %}{% set saved=current.get(i) %}{% set last=previous.get(i) %}{% set values=saved or last %}
 <details {% if i==active %}open{% endif %} {% if saved and saved.done %}class="completed"{% endif %}>
 <summary>{{ '✓' if saved and saved.done else loop.index ~ '.' }} {{ name }}{% if saved and saved.done %} · {{ saved.weight|round(2) }} kg{% endif %}</summary>
-<p><strong>{{ group }}</strong> · {{ instruction }}</p><img class="exercise-demo" src="{{ images[i] }}" alt="{{ name }} demonstration" loading="lazy" width="400" height="400"><small>Demonstration: <a href="https://www.healthline.com/health/dumbbell-exercises-for-arms">Healthline</a></small>
+<p><strong>{{ group }}</strong> · {{ instruction }}</p>{% if images[i] %}<img class="exercise-demo" src="{{ images[i] }}" alt="{{ name }} demonstration" loading="lazy" width="400" height="400"><small>Demonstration: <a href="https://www.healthline.com/health/dumbbell-exercises-for-arms">Healthline</a></small>{% else %}<p>Bodyweight exercise. Enter 0 kg unless using additional weight.</p>{% endif %}
 {% if last %}<p>Last workout: {{ last.weight|round(2) }} kg · {{ last.sets }} × {{ last.reps }} ({{ last.day }})</p>{% endif %}
 <form method="post"><input type="hidden" name="exercise" value="{{ i }}">
-<div class="workout-fields"><label>Weight (kg)<input name="weight" type="number" min="0" max="500" step="any" value="{{ values.weight if values else '' }}" required></label><label>Sets<input name="sets" type="number" min="1" max="100" value="{{ values.sets if values else 2 }}" required></label><label>Reps / set<input name="reps" type="number" min="1" max="1000" value="{{ values.reps if values else 10 }}" required></label></div>
+<div class="workout-fields"><label>{{ "Added weight (kg)" if not images[i] else "Weight (kg)" }}<input name="weight" type="number" min="0" max="500" step="any" value="{{ values.weight if values else (0 if not images[i] else '') }}" required></label><label>Sets<input name="sets" type="number" min="1" max="100" value="{{ values.sets if values else 2 }}" required></label><label>Reps / set<input name="reps" type="number" min="1" max="1000" value="{{ values.reps if values else 10 }}" required></label></div>
 <div class="set-ticks" data-checked='{{ checked.get(i, [])|tojson }}'>
 {% for n in range(1, (values.sets if values else 2)+1) %}<label><input type="checkbox" name="completed_set" value="{{ n }}" {% if n in checked.get(i,[]) %}checked{% endif %}>Set {{ n }}</label>{% endfor %}
 </div><button name="done" value="0">Save set progress</button>
