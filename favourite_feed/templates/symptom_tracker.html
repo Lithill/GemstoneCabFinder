@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Health Tracker{% if not personal_diary %} · Design preview{% endif %}</title>
 <link rel="stylesheet" href="{{ url_for('static',filename='feed.css') }}">
-<link rel="stylesheet" href="{{ url_for('static',filename='symptom_tracker.css') }}"></head>
+<link rel="stylesheet" href="{{ url_for('static',filename='symptom_tracker.css') }}"><style>.health-tool{border:1px solid #8886;border-radius:12px;padding:14px;margin:12px 0}.health-tool>summary{cursor:pointer;font-weight:700;font-size:1.1rem;padding:6px 0}.health-tool[open]>summary{margin-bottom:14px}.health-tool .impact-result{border:1px solid #8885;border-radius:10px;padding:12px;margin:10px 0}.health-tool progress{width:100%;height:14px}.health-tool select,.health-tool input:not([type=checkbox]){max-width:100%}.health-tool>p{line-height:1.5}.health-tool .insight-chart{overflow-x:auto}</style></head>
 <body><header><h1>Health Tracker</h1><nav>{% if site_auth %}<a href="/dashboard">Dashboard</a>{% elif private_preview %}<a href="{{ url_for('health_auth.home') }}">Private tracker account / Sign out</a>{% else %}<a href="/dashboard">Dashboard</a><a href="/">Gemstone Feed</a>{% endif %}</nav></header>
 <main class="tracker">
 {% if storage_staging %}
@@ -60,8 +60,8 @@
 </div>
 {% if storage_staging %}
 {# Calendar and trend controls are populated by the separate insights scripts. #}<section id="insights-panel" hidden aria-label="Symptom insights">
-<h2>Symptom calendar and trends</h2>
-<h3>Explore every health question</h3>
+<h2>Calendar &amp; trends</h2><p>Choose a tool below. Open the calendar to review individual days, or explore a question to see its pattern over time.</p>
+<details class="health-tool" open><summary>Explore every health question</summary>
 <label for="chart-question">Question</label><select id="chart-question"><option>Loading questions…</option></select>
 <label for="chart-second">Compare another severity question (optional)</label><select id="chart-second"><option value="">None</option></select>
 <label for="chart-range">Date range</label><select id="chart-range"><option>7</option><option>14</option><option selected>30</option><option>60</option><option>90</option><option>180</option><option>365</option><option value="custom">Custom</option></select>
@@ -71,7 +71,7 @@
 <button type="button" id="chart-load">Show chart</button>
 <p id="chart-status" role="status"></p><div id="chart-results" class="insight-chart"></div>
 <p>Missing answers are gaps, not zero. Yesterday questions use the diary date (activity occurred the previous day). Weight is converted to kg. Categories are not severity scores.</p>
-<h3>Monthly calendar</h3>
+</details><details class="health-tool"><summary>Monthly calendar</summary>
 <label for="insight-month">Month</label>
 <input type="month" id="insight-month">
 <button type="button" id="insight-refresh">Refresh insights</button>
@@ -83,26 +83,27 @@
 <div id="insight-chart" class="insight-chart" tabindex="0" aria-label="Monthly severity chart"></div>
 <p>Scroll across the combined timeline to see every day. Blank severity cells mean no rating at that level; a blank column means no symptom rating. Exercise numbers are total minutes; R means recorded rest. Bleeding: P = period, S = spotting, U = unexpected, – = explicitly none. Changes shows the number of dated ongoing changes. Blank activity or bleeding cells mean not recorded.</p>
 <div id="insight-context" aria-label="Monthly lifestyle context"></div>
-<h3>Longer-term symptom trends</h3>
+</details><details class="health-tool"><summary>Longer-term symptom trends</summary>
 <label for="long-symptom">Symptom</label><select id="long-symptom"><option>Fibromyalgia pain</option><option>Fatigue / lacking in energy</option></select>
 <label for="long-months">Months including current month</label><select id="long-months"><option>3</option><option selected>6</option><option>12</option></select>
 <button type="button" id="long-load">Show longer-term trends</button>
 <p id="long-status" role="status"></p><div id="long-results"></div>
 <p>Monthly averages use recorded ratings only. The current month is incomplete; sparse or differently recorded months may not be comparable. Missing ratings are not zero.</p>
 <p>Timing can suggest associations, but does not establish what caused a symptom change.</p>
+</details>
 </section>
 {% endif %}
 {% if storage_staging %}
 {# Group exercise, ongoing changes and daily factors in the lifestyle view. #}<section id="factors-panel" hidden aria-label="Lifestyle and changes">
 <h2>Lifestyle &amp; changes</h2>
-<h3>Quick exercise check-in</h3>
+<details class="health-tool" open><summary>Quick exercise check-in</summary>
 <label for="exercise-day">Date</label><input type="date" id="exercise-day">
 <p id="exercise-status" role="status"></p><div id="exercise-list"></div>
 <label for="exercise-type">Activity</label><select id="exercise-type"><option>Walking</option><option>Cardio</option><option>Strength</option><option>Yoga / Pilates</option><option>Other</option></select>
 <label for="exercise-minutes">Minutes</label><input type="number" id="exercise-minutes" min="1" max="1440" value="30">
 <label for="exercise-intensity">Intensity</label><select id="exercise-intensity"><option>Light</option><option selected>Moderate</option><option>High</option></select>
 <div class="tracker-actions"><button id="exercise-add" type="button" disabled>Save session</button><button id="exercise-rest" type="button" disabled>Record rest day</button><button id="exercise-clear" type="button" disabled>Clear exercise record</button></div>
-<h3>Ongoing factors</h3>
+</details><details class="health-tool"><summary>Ongoing factors</summary>
 <p>Set a status and dose once. Add a dated update only when it changes. This records your intended routine, not confirmed daily doses.</p>
 <div id="ongoing-list"></div><p id="ongoing-status" role="status"></p>
 <label for="ongoing-name">Name</label><input id="ongoing-name" maxlength="100" placeholder="Medication, supplement or habit">
@@ -111,7 +112,7 @@
 <label for="ongoing-state">Status</label><select id="ongoing-state"><option>Taking</option><option>Tapering</option><option>Withdrawal</option><option>Ongoing</option><option>Stopped</option></select>
 <label for="ongoing-dose">Dose or routine (optional)</label><input id="ongoing-dose" maxlength="100" placeholder="Amount and frequency">
 <button type="button" id="ongoing-save" disabled>Save dated change</button>
-<h3>Daily factors</h3>
+</details><details class="health-tool"><summary>Daily factors</summary>
 <p>Record daily habits or dated changes, including medication dose changes and supplement start or stop dates. Enter only what you want to track.</p>
 <label for="factor-day">Date</label><input type="date" id="factor-day">
 <p id="factor-status" role="status"></p>
@@ -122,12 +123,13 @@
 <label for="factor-value">Amount or change</label><input id="factor-value" maxlength="100" placeholder="e.g. 30 minutes or Started">
 <div class="tracker-actions"><button type="button" id="factor-add">Add entry</button><button type="button" id="factor-save" class="tracker-primary">Save factors</button></div>
 <p>Record actual changes, not recommended doses. Blank days mean unknown, not none.</p>
+</details>
 </section>
 {% endif %}
 {% if storage_staging %}
 {# Provide report links and controls for descriptive comparisons of recorded data. #}<section id="impact-panel" hidden aria-label="Impact analysis">
-<h2>What seems to affect my symptoms?</h2>
-<h3>Explore what helps or worsens my symptoms</h3>
+<h2>My insights</h2><p>Choose a comparison below. Expand only the analysis you need.</p>
+<details class="health-tool" open><summary>Explore what helps or worsens my symptoms</summary>
 <p>Compare recorded choices and other symptoms together. Lower severity is not necessarily a reason to change an activity; consider benefits, enjoyment and other health outcomes too.</p>
 <label for="choice-symptom">Symptom</label><select id="choice-symptom"><option>Fatigue / lacking in energy</option></select>
 <label for="choice-days">Look back</label><select id="choice-days"><option>30</option><option>60</option><option>90</option></select>
@@ -135,21 +137,21 @@
 <button type="button" id="choice-load">Compare factors</button>
 <p id="choice-status" role="status"></p><div id="choice-results"></div>
 <p>These are unadjusted associations, not causes or treatment recommendations. Missing answers are excluded. Symptoms may themselves influence choices. Other symptom comparisons group none/mild versus moderate/severe.</p>
-<h3>Detailed analyses</h3>
-<h3>Health reports for appointments</h3>
+
+</details><details class="health-tool"><summary>Health reports for appointments</summary>
 <p>Open a private printable summary of your symptoms, recorded medication and supplement history, exercise, bleeding and trends. Review before sharing; printed or PDF copies are not encrypted by the tracker.</p>
 <p><a href="/private-health-api/report/30" target="_blank" rel="noopener noreferrer">30-day report</a> · <a href="/private-health-api/report/90" target="_blank" rel="noopener noreferrer">90-day report</a> · <a href="/private-health-api/report/180" target="_blank" rel="noopener noreferrer">180-day report</a></p>
-<h3>Weekly &amp; monthly review</h3>
+</details><details class="health-tool"><summary>Weekly &amp; monthly review</summary>
 <label for="review-days">Review period</label><select id="review-days"><option value="7">Last 7 complete days</option><option value="30">Last 30 complete days</option></select>
 <button type="button" id="review-refresh">Refresh review</button>
 <p id="review-status" role="status"></p><div id="review-results"></div>
 <p>Compares equal rolling periods ending yesterday, not calendar weeks or months. Missing ratings are excluded. Changes are descriptive, not evidence of a cause.</p>
-<h3>My personal insights</h3>
+</details><details class="health-tool"><summary>My personal insights</summary>
 <p>Automatic summary of the last 30 symptom days for exercise (same day to three days later), and 14 days either side of up to five recent ongoing changes within 90 days. These patterns do not establish causes.</p>
 <button type="button" id="personal-insights-refresh">Refresh personal insights</button>
 <p id="personal-insights-status" role="status"></p>
 <div id="personal-insights-results"></div>
-<h3>Socialising, work &amp; overload patterns</h3>
+</details><details class="health-tool"><summary>Socialising, work &amp; overload patterns</summary>
 <p>Compare recorded symptoms after different types of socialising or work. Socialising is aligned to the actual previous day, not the diary date.</p>
 <label for="social-factor">Compare</label><select id="social-factor"><option value="social">Socialising</option><option value="work">Working</option></select>
 <label for="social-symptom">Symptom</label><select id="social-symptom"><option>Light sensitivity</option><option>Fatigue / lacking in energy</option><option>Shutdowns</option><option>Meltdowns</option><option>Brain fog</option><option>Difficulty concentrating / loss of concentration</option></select>
@@ -158,25 +160,25 @@
 <button type="button" id="social-load">Compare patterns</button>
 <p id="social-status" role="status"></p><div id="social-results"></div>
 <p>Missing answers are excluded. Earlier Yes answers have unspecified socialising type. Differences may reflect other factors, including symptoms influencing activity. These comparisons do not diagnose autistic burnout.</p>
-<h3>Exercise associations</h3>
+</details><details class="health-tool"><summary>Exercise associations</summary>
 <label for="exercise-range">Look back</label><select id="exercise-range"><option>30</option><option>60</option><option>90</option></select>
 <label for="exercise-lag">Symptom timing</label><select id="exercise-lag"><option value="0">Same day</option><option value="1">Next day</option><option value="2">Two days later</option><option value="3">Three days later</option></select>
 <p id="exercise-impact-status" role="status"></p><div id="exercise-impact-results"></div>
 <p>Only explicitly recorded exercise and rest days are compared. Other activity and changes may influence later symptoms.</p>
-<h3>Exercise &amp; recovery</h3>
+</details><details class="health-tool"><summary>Exercise &amp; recovery</summary>
 <label for="recovery-symptom">Symptom</label><select id="recovery-symptom"><option>Fibromyalgia pain</option><option>Fatigue / lacking in energy</option></select>
 <label for="recovery-mode">Compare by</label><select id="recovery-mode"><option value="intensity">Highest daily intensity</option><option value="duration">Total daily duration</option><option value="frequency">Active days in previous seven days (including activity day)</option><option value="recovery">Consecutive activity and recovery days</option></select>
 <label for="recovery-days">Look back (symptom days)</label><select id="recovery-days"><option>30</option><option>60</option><option>90</option></select>
 <label for="recovery-lag">Symptom timing</label><select id="recovery-lag"><option value="0">Same day</option><option value="1" selected>Next day</option><option value="2">Two days later</option><option value="3">Three days later</option></select>
 <p id="recovery-status" role="status"></p><div id="recovery-results"></div>
 <p>Duration bands are descriptive, not exercise targets. Weekly frequency requires seven explicitly recorded activity or rest days; recovery comparisons require two consecutive recorded days. Rolling weeks overlap. Other activity, symptoms and medication changes may influence results.</p>
-<h3>Menstrual cycle associations</h3>
+</details><details class="health-tool"><summary>Menstrual cycle associations</summary>
 <label for="cycle-symptom">Symptom</label><select id="cycle-symptom"><option>Fibromyalgia pain</option><option>Fatigue / lacking in energy</option></select>
 <label for="cycle-days">Look back</label><select id="cycle-days"><option>30</option><option>60</option><option selected>90</option></select>
 <button type="button" id="cycle-load">Show cycle comparisons</button>
 <p id="cycle-status" role="status"></p><div id="cycle-results"></div>
 <p>Period starts use explicitly entered start dates or a recorded period immediately following a recorded no-bleeding day. Other comparisons require an explicit no-bleeding answer. The week after means after the start, not the end. Overlapping windows are excluded; unknown bleeding days are excluded. No ovulation or hormone phase is inferred.</p>
-<h3>Combined influencing factors</h3>
+</details><details class="health-tool"><summary>Combined influencing factors</summary>
 <p>Compare exercise and rest within the same recorded bleeding category on the symptom day, separating days near recorded medication or supplement changes.</p>
 <label for="combined-symptom">Symptom</label><select id="combined-symptom"><option>Fibromyalgia pain</option><option>Fatigue / lacking in energy</option></select>
 <label for="combined-days">Look back</label><select id="combined-days"><option>30</option><option>60</option><option selected>90</option></select>
@@ -184,12 +186,13 @@
 <button type="button" id="combined-load">Compare influencing factors</button>
 <p id="combined-status" role="status"></p><div id="combined-results"></div>
 <p>A recent change means a recorded medication or supplement event within 14 days before exercise/rest through the symptom day. No recent recorded change does not guarantee an unchanged regimen or adherence. This is not a statistical adjustment for all confounders; other activity, sleep, symptoms and unrecorded changes can affect comparisons.</p>
-<h3>Ongoing change comparisons</h3>
+</details><details class="health-tool"><summary>Ongoing change comparisons</summary>
 <p>Compare saved symptom ratings before and after a dated change. These are associations, not proof of benefit or harm.</p>
 <label for="impact-event">Recorded change</label><select id="impact-event"></select>
 <label for="impact-window">Days on each side</label><select id="impact-window"><option>7</option><option selected>14</option><option>30</option></select>
 <p id="impact-status" role="status"></p><div id="impact-results"></div>
 <p>Change day excluded. Missing answers are not zero. At least five ratings on each side are needed to label a difference; a change of 0.5 points is a descriptive threshold, not a clinical or statistical test.</p>
+</details>
 </section>
 {% endif %}
 <p class="tracker-footnote">{% if storage_staging %}{% if personal_diary %}Keep website password protection enabled. Backups are refreshed after diary changes; older copies may retain deleted answers until cleanup runs. {% else %}Private test mode. {% endif %}Saved answers are encrypted; free-text notes are never transmitted or saved. Removing an on-screen entry does not delete a previously saved answer. This is not a medical record or diagnostic tool.{% else %}This is a visual and interaction prototype, not a medical record or diagnostic tool. No account, database, cookies, local storage or health-data API is used for these entries.{% endif %}</p>
