@@ -41,8 +41,14 @@ for(const form of document.querySelectorAll('.workout details form')){
     }
   }
   count.addEventListener('input',rebuild);
-  ticks.addEventListener('change',()=>{
-    if(form.reportValidity())form.requestSubmit(form.querySelector('button[value="0"]'));
+  ticks.addEventListener('change',(event)=>{
+    if(form.reportValidity()){
+      const boxes=[...ticks.querySelectorAll('input[type="checkbox"]')];
+      const timer=form.closest('details').querySelector('.rest-timer');
+      if(boxes.every(box=>box.checked))timer.querySelector('.rest-cancel').click();
+      else if(event.target.checked)timer.querySelector('.rest-start').click();
+      form.requestSubmit(form.querySelector('button[value="0"]'));
+    }
   });
 }
 
