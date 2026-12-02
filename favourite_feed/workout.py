@@ -17,9 +17,13 @@ EXERCISES = [
     ("Dumbbell front raise", "Shoulders", "Lift weights in front to shoulder height without swinging, then lower."),
     ("Military press", "Shoulders", "Begin with weights near shoulders. Press overhead without locking elbows, then lower."),
     ("Chest press", "Chest and triceps", "Lie on a stable bench or floor. Press weights above chest, then lower with control."),
+    ("Pull-ups", "Back and biceps", "Grip a secure bar overhand, hands about shoulder-width apart. Pull your chin toward the bar without swinging, then lower under control."),
+    ("Scapular pull-ups", "Shoulder blade control", "Hang from a secure bar with straight elbows. Draw your shoulder blades down to lift your body slightly, then return slowly without bending your elbows."),
 ]
 
 IMAGES = ["https://i0.wp.com/post.healthline.com/wp-content/uploads/2020/06/400x400_Forearm-Exercises_to_Do_at_the_Gym_or_at_Home_Palms_Up_Wrist_Curl.gif?h=840&w=1155","https://i0.wp.com/post.healthline.com/wp-content/uploads/2020/06/400x400_Forearm-Exercises_to_Do_at_the_Gym_or_at_Home_Palms_Down_Wrist_Curl.gif?h=840&w=1155","https://i0.wp.com/post.healthline.com/wp-content/uploads/2020/06/400x400_Cardio_and_Weights_to_Tone_Underarms_Bicep_Curl-2.gif?h=840&w=1155","https://media.post.rvohealth.io/wp-content/uploads/2025/05/400x400_Arm_Workouts_with_Dumbbells_Concentration_Curl-.gif","https://i0.wp.com/post.healthline.com/wp-content/uploads/2020/06/400x400_8_Pushups_and_Other_Moves_to_Work_Your_Triceps_Dumbbell_Triceps_Kickback.gif?h=840&w=1155","https://i0.wp.com/post.healthline.com/wp-content/uploads/2020/06/400x400_Cardio_and_Weights_to_Tone_Underarms_Triceps_Press.gif?h=840&w=1155","https://i0.wp.com/post.healthline.com/wp-content/uploads/2020/06/400x400_How_to_do_Zac_Efrons_Baywatch_Workout_Dumbbell_Lateral_Raise.gif?h=840&w=1155","https://i0.wp.com/post.healthline.com/wp-content/uploads/2020/06/400x400_Great_Upper_Body_Exercises_for_Women_Dumbbell_Front_Raise.gif?h=840&w=1155","https://i0.wp.com/post.healthline.com/wp-content/uploads/2020/05/400x400_Try_This_5_Free_Weight_Exercises_to_Consider_and_Why_You_Should_Overhead_Shoulder_Press.gif?h=840&w=1155","https://i0.wp.com/post.healthline.com/wp-content/uploads/2020/06/400x400_How_to_do_Zac_Efrons_Baywatch_Workout_Floor_Dumbbell_Chest_Press.gif?h=840&w=1155"]
+
+IMAGES += [None, None]
 
 def workout():
     with connect_database() as conn:
