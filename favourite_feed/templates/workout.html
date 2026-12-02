@@ -10,14 +10,14 @@
 {% if active is none %}<h2>Workout complete!</h2>{% else %}<p>Next: <strong>{{ exercises[active][0] }}</strong></p>{% endif %}
 <p>Use a comfortable weight and controlled form. Record kilograms per dumbbell (the single weight for overhead extensions). Stop if a movement causes pain.</p>
 <p><a href="https://www.healthline.com/health/dumbbell-exercises-for-arms" target="_blank" rel="noopener noreferrer">Healthline exercise demonstrations and guidance</a></p>
-{% for name, group, instruction in exercises %}
-{% set i=loop.index0 %}{% set saved=current.get(i) %}{% set last=previous.get(i) %}{% set values=saved or last %}
+{% for i in exercise_order %}
+{% set name, group, instruction = exercises[i] %}{% set saved=current.get(i) %}{% set last=previous.get(i) %}{% set values=saved or last %}
 <details {% if i==active %}open{% endif %} {% if saved and saved.done %}class="completed"{% endif %}>
 <summary>{{ '✓' if saved and saved.done else loop.index ~ '.' }} {{ name }}{% if saved and saved.done %} · {% if i==hold_exercise %}{{ saved.reps }} sec{% else %}{{ saved.weight|round(2) }} kg{% endif %}{% endif %}</summary>
-<p><strong>{{ group }}</strong> · {{ instruction }}</p>{% if images[i] %}<img {% if i==hold_exercise %}style="object-fit:contain;height:auto"{% endif %} class="exercise-demo" src="{{ images[i] }}" alt="{{ name }} demonstration" loading="lazy" width="400" height="400"><small>Demonstration: {% if i==10 %}<a href="https://commons.wikimedia.org/wiki/File:Pullup.gif">Extremistpullup / Wikimedia Commons</a> (<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>, unchanged){% elif i==11 %}<a href="https://www.trainaiapp.com/exercises/scapular-pull-up/">TrainAI (play animation)</a>{% elif i==hold_exercise %}<a href="https://kysero.io/exercise-library/dip-support-hold/">Kysero</a> — hold the straight-arm position on the left only.{% else %}<a href="https://www.healthline.com/health/dumbbell-exercises-for-arms">Healthline</a>{% endif %}</small>{% endif %}{% if i>=10 %}<p>Bodyweight exercise. Enter 0 kg unless using additional weight.</p>{% endif %}
+<p><strong>{{ group }}</strong> · {{ instruction }}</p>{% if images[i] %}<img {% if i==hold_exercise %}style="object-fit:contain;height:auto"{% endif %} class="exercise-demo" src="{{ images[i] }}" alt="{{ name }} demonstration" loading="lazy" width="400" height="400"><small>Demonstration: {% if i==10 %}<a href="https://commons.wikimedia.org/wiki/File:Pullup.gif">Extremistpullup / Wikimedia Commons</a> (<a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>, unchanged){% elif i==11 %}<a href="https://www.trainaiapp.com/exercises/scapular-pull-up/">TrainAI (play animation)</a>{% elif i==hold_exercise %}<a href="https://kysero.io/exercise-library/dip-support-hold/">Kysero</a> — hold the straight-arm position on the left only.{% else %}<a href="https://www.healthline.com/health/dumbbell-exercises-for-arms">Healthline</a>{% endif %}</small>{% endif %}{% if i in (10, 11, 12) %}<p>Bodyweight exercise. Enter 0 kg unless using additional weight.</p>{% endif %}
 {% if last %}<p>Last workout: {{ last.weight|round(2) }} kg · {% if i==hold_exercise %}{{ last.reps }} seconds per hold{% else %}{{ last.sets }} × {{ last.reps }}{% endif %} ({{ last.day }})</p>{% endif %}
 <form method="post"><input type="hidden" name="exercise" value="{{ i }}">
-<div class="workout-fields"><label>{{ "Added weight (kg)" if i>=10 else "Weight (kg)" }}<input name="weight" type="number" min="0" max="500" step="any" value="{{ values.weight if values else (0 if not images[i] else '') }}" required></label><label>Sets<input name="sets" type="number" min="1" max="100" value="{{ values.sets if values else 2 }}" required></label><label>{{ "Seconds / hold" if i==hold_exercise else "Reps / set" }}<input name="reps" type="number" min="1" max="1000" value="{{ values.reps if values else 10 }}" required></label></div>
+<div class="workout-fields"><label>{{ "Added weight (kg)" if i in (10, 11, 12) else "Weight (kg)" }}<input name="weight" type="number" min="0" max="500" step="any" value="{{ values.weight if values else (0 if i in (10, 11, 12) else '') }}" required></label><label>Sets<input name="sets" type="number" min="1" max="100" value="{{ values.sets if values else 2 }}" required></label><label>{{ "Seconds / hold" if i==hold_exercise else "Reps / set" }}<input name="reps" type="number" min="1" max="1000" value="{{ values.reps if values else 10 }}" required></label></div>
 <div class="set-ticks" data-checked='{{ checked.get(i, [])|tojson }}'>
 {% for n in range(1, (values.sets if values else 2)+1) %}<label><input type="checkbox" name="completed_set" value="{{ n }}" {% if n in checked.get(i,[]) %}checked{% endif %}>Set {{ n }}</label>{% endfor %}
 </div><button name="done" value="0">Save set progress</button>
@@ -54,7 +54,7 @@ for(const form of document.querySelectorAll('.workout details form')){
 
 // One active rest timer, retained across set-saving page reloads.
 (()=>{
- const key='arm-workout-rest-v1';
+ const key='arm-workout-rest-v2';
  const timers=[...document.querySelectorAll('.rest-timer')];
  let active=null, audio=null, interval=null;
  function store(){try{if(active)sessionStorage.setItem(key,JSON.stringify(active));else sessionStorage.removeItem(key)}catch(e){}}
@@ -85,7 +85,7 @@ for(const form of document.querySelectorAll('.workout details form')){
 })();
 
 (()=>{
- const key='arm-workout-scroll-v1';
+ const key='arm-workout-scroll-v2';
  const panels=[...document.querySelectorAll('.workout details')];
  for(const panel of panels){
    const form=panel.querySelector('form');
