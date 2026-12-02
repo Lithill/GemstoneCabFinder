@@ -503,5 +503,20 @@ def wellbeing_patterns(days):
     if days not in (30, 90, 180):
         abort(400)
     path = _vault_path()
-    return jsonify(rows=compare_wellbeing(date.today(), days,
-        lambda d: get_many_validated(d, QUESTIONS, path=path)))
+    from favourite_feed.health_ongoing import KEY_DAY, KEY_QUESTION
+    from favourite_feed.health_vault import get
+    from datetime import timedelta
+    today = date.today()
+    experiment = None
+    if request.args.get("experiment_start"):
+        try:
+            start = date.fromisoformat(request.args["experiment_start"])
+            length = int(request.args.get("experiment_length", "14"))
+            if length not in (7, 14, 30) or not today-timedelta(days=days-length)<=start<=today:
+                abort(400)
+            experiment = (start, length)
+        except ValueError:
+            abort(400)
+    ongoing = (get(KEY_DAY, KEY_QUESTION, path=path) or {}).get("items", [])
+    return jsonify(rows=compare_wellbeing(today, days,
+        lambda d: get_many_validated(d, QUESTIONS, path=path), ongoing, experiment))
