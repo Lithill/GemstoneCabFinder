@@ -1,14 +1,26 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Swipe — Gemstone feed</title><link rel="stylesheet" href="{{ url_for('static',filename='feed.css') }}"></head>
 <body><header><h1>Gemstone feed</h1>{% include "gemstone_nav.html" %}<form method="post" action="{{ url_for('undo') }}"><input type="hidden" name="view" value="swipe"><button>Undo</button></form></header>
-<main class="swipe-main"><p><a href="/refresh">Refresh:</a> {{ refresh_status.status }} · {{ refresh_status.done }}/{{ refresh_status.total }} shops</p><h2>{{ count }} unseen</h2>
+<main class="swipe-main"><p><a href="/refresh">Refresh:</a> {{ refresh_status.status }} · {{ refresh_status.done }}/{{ refresh_status.total }} shops</p><h2 id="swipe-count">{{ count }} unseen</h2>
 {# Display one unseen listing and submit its identifier through the server action URL. #}{% if item %}<article id="swipe-card"><a draggable="false" id="photo-link" href="{{ url_for('detail',listing_id=item.listing_id) }}?view=swipe">{% if item.photo %}<img draggable="false" src="{{ item.photo }}" alt="{{ item.title }}">{% else %}<div class="placeholder">No photo</div>{% endif %}</a><div class="info"><strong>{{ item.title }}</strong><p><a class="seller-management-link" href="/favourite-shops#shop-{{ item.shop_id }}">{{ item.shop_name }}</a></p>{% set main_price, original_price = price_display(item) %}{% if main_price %}<b>{{ main_price }}</b>{% if original_price %}<small style="display:block;color:#666">{{ original_price }}</small>{% endif %}{% endif %}</div></article>
+{% for next_item in upcoming %}{% with item=next_item %}<template class="swipe-next" data-action="{{ url_for('action',listing_id=item.listing_id) }}" data-photo="{{ item.photo or '' }}"><a draggable="false" id="photo-link" href="{{ url_for('detail',listing_id=item.listing_id) }}?view=swipe">{% if item.photo %}<img draggable="false" src="{{ item.photo }}" alt="{{ item.title }}">{% else %}<div class="placeholder">No photo</div>{% endif %}</a><div class="info"><strong>{{ item.title }}</strong><p><a class="seller-management-link" href="/favourite-shops#shop-{{ item.shop_id }}">{{ item.shop_name }}</a></p>{% set main_price, original_price = price_display(item) %}{% if main_price %}<b>{{ main_price }}</b>{% if original_price %}<small style="display:block;color:#666">{{ original_price }}</small>{% endif %}{% endif %}</div></template>{% endwith %}{% endfor %}
 <form class="actions swipe-actions" id="swipe-form" method="post" action="{{ url_for('action',listing_id=item.listing_id) }}"><input type="hidden" name="view" value="swipe"><button name="operation" value="seen">← Pass</button><button name="operation" value="like">♡ Like →</button></form><p class="swipe-hint">Swipe left to pass · right to like · tap photo to inspect</p>
 <script>
 const card = document.getElementById('swipe-card');
 const form = document.getElementById('swipe-form');
 // Track the current gesture, whether a click should be suppressed and whether a save is underway.
 let start = null, suppress = false, busy = false;
+const queue = [...document.querySelectorAll('.swipe-next')];
+let remaining = {{ count|int }};
+// Warm only the next two photos; retain references until the batch ends.
+const warmed = new Map();
+function warmNext(){
+  for(const next of queue.slice(0,2)){
+    const url=next.dataset.photo;
+    if(url && !warmed.has(url)){const img=new Image();img.src=url;warmed.set(url,img);}
+  }
+}
+warmNext();
 // Allow vertical scrolling while JavaScript handles horizontal card gestures.
 card.style.touchAction = 'pan-y';
 card.style.userSelect = 'none';
@@ -60,6 +72,7 @@ function flyAway(operation){
   card.style.transform='translate3d('+direction*(window.innerWidth+card.offsetWidth)+'px,0,0) rotate('+direction*22+'deg)';
   card.style.opacity='0';
   let submitted=false;
+  const animationDone=new Promise(resolve=>setTimeout(resolve,260));
   // Send the action once and check the returned saved state before moving to the next listing.
   async function submit(){
     if(submitted)return;
@@ -69,7 +82,18 @@ function flyAway(operation){
       if(!response.ok)throw new Error('HTTP '+response.status);
       const saved=await response.json();
       if(!saved.seen || (operation==='like' && !saved.liked))throw new Error('Saved state did not match swipe');
-      window.location.replace('/?view=swipe');
+      await animationDone;
+      const next=queue.shift();
+      if(!next){window.location.replace('/?view=swipe');return;}
+      card.style.transition='none';
+      card.replaceChildren(next.content.cloneNode(true));
+      form.action=next.dataset.action;
+      next.remove();
+      document.getElementById('swipe-count').textContent=(--remaining)+' unseen';
+      field.remove();
+      card.style.transform='';card.style.opacity='1';
+      busy=false;
+      warmNext();
     // Restore the card and warn the user if the server's saved state cannot be confirmed.
     } catch(error){
       busy=false; suppress=false; field.remove();
@@ -77,9 +101,8 @@ function flyAway(operation){
       alert('Could not confirm '+operation+': '+error.message+'. Refresh the feed before retrying.');
     }
   }
-  // Submit after animation, with a timer fallback if the transition event does not fire.
-  card.addEventListener('transitionend',submit,{once:true});
-  setTimeout(submit,320);
+  // Save during the animation, then advance only after confirmation.
+  submit();
 }
 form.addEventListener('submit',e=>{
   e.preventDefault();
