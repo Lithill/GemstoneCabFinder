@@ -31,7 +31,7 @@ IMAGES += [
     "https://firebasestorage.googleapis.com/v0/b/personalfinanceai-cursor.appspot.com/o/trainai%2Fcreator-media%2F2026-10-07%2Ftrainai-scapular-pull-up-d8b34a701dfb497f.png?alt=media&token=9edaa8f7-cea4-491b-bc38-e0d8385c7c42",
     "https://app.kysero.io/storage/exercises/thumbnails/dip-support-hold.webp",
 ]
-IMAGES += [None, None]
+IMAGES += ["https://media.self.com/photos/5c5b0a666d4df23c08928479/master/w_1024%2Cc_limit/skull-crusher-Rachel_042.gif", "https://recreation.truman.edu/files/2019/03/pull-to-chest.gif"]
 HOLD_EXERCISE = 12
 EXERCISE_ORDER = [*range(10), 13, 10, 11, 14, 12]
 
