@@ -244,6 +244,8 @@ def detail(listing_id):
 
 # Associate URL paths and HTTP methods with the functions above. GET reads pages; POST submits actions.
 def register_feed_routes(app):
+    from favourite_feed.workout import workout
+    app.route("/workout", methods=["GET", "POST"])(workout)
     app.route("/settings", methods=["GET", "POST"])(settings)
     app.post("/action/<int:listing_id>")(action)
     app.post("/mark-page-seen")(mark_page_seen)
