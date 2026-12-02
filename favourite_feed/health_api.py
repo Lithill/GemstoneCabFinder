@@ -459,3 +459,38 @@ def choice_patterns(days, lag):
     return jsonify(rows=compare_choices(date.today(), days, lag, symptom,
         lambda d: get_many_validated(d, QUESTIONS, path=path),
         lambda d: get(d, KEY, path=path)))
+
+
+@health_api.get("/refreshed/<int:days>")
+def refreshed_mornings(days):
+    from datetime import timedelta
+    from favourite_feed.health_entries import get_many_validated
+    if days not in (30, 90, 180):
+        abort(400)
+    path = _vault_path()
+    today = date.today()
+    rows = []
+    previous = {}
+    for offset in range(days, -1, -1):
+        day = today - timedelta(days=offset)
+        current = get_many_validated(day.isoformat(), QUESTIONS, path=path)
+        if offset != days:
+            def answer(source, name):
+                return source.get(name, {}).get("answer")
+            sleep = current.get("Difficulty sleeping / insomnia", {})
+            factors = {
+                "Alcohol yesterday": answer(current, "Did you drink alcohol yesterday?"),
+                "Socialising yesterday": answer(current, "Did you socialise yesterday?"),
+                "Exercise yesterday": answer(previous, "Did you exercise today?"),
+                "Exercise type yesterday": previous.get("Did you exercise today?", {}).get("detail"),
+                "Work yesterday": answer(previous, "Did you work today?"),
+                "Nap yesterday": answer(previous, "Did you have a nap today?"),
+                "Stress yesterday": answer(previous, "Stress levels"),
+                "Outdoor time yesterday": answer(previous, "Time spent outdoors"),
+                "Insomnia (morning diary)": sleep.get("answer"),
+                "Sleep hours (morning diary)": sleep.get("hours"),
+                "Bleeding yesterday": answer(previous, "Period / bleeding today"),
+            }
+            rows.append({"day": day.isoformat(), "refreshed": answer(current, "Did you wake up refreshed?"), "factors": factors})
+        previous = current
+    return jsonify(rows=rows)
