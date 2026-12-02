@@ -45,7 +45,7 @@ for(const form of document.querySelectorAll('.workout details form')){
     if(form.reportValidity()){
       const boxes=[...ticks.querySelectorAll('input[type="checkbox"]')];
       const timer=form.closest('details').querySelector('.rest-timer');
-      if(boxes.every(box=>box.checked))timer.querySelector('.rest-cancel').click();
+      if(form.closest('details')===document.querySelector('.workout details:last-of-type') && boxes.every(box=>box.checked))timer.querySelector('.rest-cancel').click();
       else if(event.target.checked)timer.querySelector('.rest-start').click();
       form.requestSubmit(form.querySelector('button[value="0"]'));
     }
@@ -63,8 +63,14 @@ for(const form of document.querySelectorAll('.workout details form')){
  function render(){
    if(!active)return;
    const t=timers[active.index];if(!t){active=null;store();return}
+   const panel=t.closest('details');
+   const next=timers.find((item,index)=>index>active.index && item.closest('details').open);
+   const displayTimer=next||t;
+   if(displayTimer!==t){displayTimer.querySelector('.rest-display').textContent=t.querySelector('.rest-display').textContent;}
+
    const left=Math.max(0,Math.ceil((active.end-Date.now())/1000));
    t.querySelector('.rest-display').textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
+   if(displayTimer!==t){displayTimer.querySelector('.rest-display').textContent=t.querySelector('.rest-display').textContent;displayTimer.querySelector('.rest-status').textContent=left?'Resting…':'Rest finished — ready for your next set!';displayTimer.querySelector('.rest-cancel').hidden=!left;}
    if(!left){clearInterval(interval);active=null;store();t.querySelector('.rest-cancel').hidden=true;t.querySelector('.rest-start').textContent='Start 1-minute rest';t.querySelector('.rest-status').textContent='Rest finished — ready for your next set!';alarm();return}
    t.querySelector('.rest-cancel').hidden=false;t.querySelector('.rest-start').textContent='Restart 1-minute rest';
  }
