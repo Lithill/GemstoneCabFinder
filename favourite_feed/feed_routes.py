@@ -180,6 +180,15 @@ def index():
             FROM listings l JOIN monitored_shops s USING(shop_id)
             ORDER BY published_at DESC, listing_id DESC
         """).fetchall()
+    if mode == "unseen" and request.args.get("view") == "swipe-queue":
+        # Exclude the current card and queued cards, not previously saved actions.
+        excluded = set(request.args.getlist("exclude")[:40])
+        visible = [r for r in rows if not r["seen_at"] and is_visible(
+            r["title"], exclusions=filters["exclusions"], preferences=filters["preferences"],
+            preferred_only=filters["preferred_only"], show_excluded=filters["show_excluded"])]
+        upcoming = [r for r in visible if str(r["listing_id"]) not in excluded][:20]
+        return jsonify(html=render_template("swipe_queue.html", upcoming=upcoming),
+                       count=len(visible))
     # Calculate totals before filtering so the page can explain where all collected listings went.
     breakdown = feed_breakdown(rows, filters, refresh_jobs.snapshot())
     listings = [r for r in rows if
@@ -193,7 +202,7 @@ def index():
     if mode == "liked":
         listings.sort(key=lambda row: (row["seen_at"] or "", row["listing_id"]), reverse=True)
     if mode == "unseen" and request.args.get("view") == "swipe":
-        return render_template("swipe.html", item=listings[0] if listings else None, upcoming=listings[1:6], count=len(listings), refresh_status=refresh_jobs.snapshot(), breakdown=breakdown)
+        return render_template("swipe.html", item=listings[0] if listings else None, upcoming=listings[1:21], count=len(listings), refresh_status=refresh_jobs.snapshot(), breakdown=breakdown)
     # Divide the filtered list into pages of ten and keep the requested page within bounds.
     total_listings = len(listings)
     page_size = 10
