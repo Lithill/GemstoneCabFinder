@@ -193,7 +193,7 @@ def index():
     if mode == "liked":
         listings.sort(key=lambda row: (row["seen_at"] or "", row["listing_id"]), reverse=True)
     if mode == "unseen" and request.args.get("view") == "swipe":
-        return render_template("swipe.html", item=listings[0] if listings else None, count=len(listings), refresh_status=refresh_jobs.snapshot(), breakdown=breakdown)
+        return render_template("swipe.html", item=listings[0] if listings else None, upcoming=listings[1:6], count=len(listings), refresh_status=refresh_jobs.snapshot(), breakdown=breakdown)
     # Divide the filtered list into pages of ten and keep the requested page within bounds.
     total_listings = len(listings)
     page_size = 10
