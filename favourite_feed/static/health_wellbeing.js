@@ -7,7 +7,8 @@
  async function load(){
  const ticket=++seq;results.replaceChildren();status.textContent="Looking for patterns across your recorded outcomes…";
  try{
- const r=await fetch("/private-health-api/wellbeing/"+el("wellbeing-days").value,{credentials:"same-origin",cache:"no-store"});if(!r.ok)throw Error();
+ const params=new URLSearchParams();if(el("experiment-start").value){params.set("experiment_start",el("experiment-start").value);params.set("experiment_length",el("experiment-length").value);}
+ const r=await fetch("/private-health-api/wellbeing/"+el("wellbeing-days").value+"?"+params,{credentials:"same-origin",cache:"no-store"});if(!r.ok)throw Error();
  const data=await r.json();if(ticket!==seq)return;
  const groups=new Map();
  for(const row of data.rows){if(!groups.has(row.factor))groups.set(row.factor,[]);groups.get(row.factor).push(row);}
@@ -23,8 +24,8 @@
  const count=new Set(rows.flatMap(r=>r.findings.map(f=>f.outcome))).size;
  add(box,"summary",name+" · "+count+" outcomes");
  for(const row of rows){
- add(box,"h4",row.group+" vs "+row.baseline+" · "+(row.lag?row.lag+" day(s) later":"Same diary day"));
- for(const f of row.findings){const p=add(box,"p",(f.difference>0?"Better: ":"Worse: ")+f.outcome+" · "+Math.abs(f.difference)+" "+f.unit+" ("+f.a_n+" vs "+f.b_n+" days)");p.style.borderLeft="4px solid "+(f.difference>0?"#39966d":"#b84b4b");p.style.paddingLeft="8px";}
+ add(box,"h4",row.group+" vs "+row.baseline+" · "+(row.lag===null?"Before / after":row.lag?row.lag+" day(s) later":"Same diary day"));
+ for(const f of row.findings){const p=add(box,"p",(f.difference>0?"Better: ":"Worse: ")+f.outcome+" · "+Math.abs(f.difference)+" "+f.unit+" ("+f.a_n+" vs "+f.b_n+" days) · "+f.consistency);p.style.borderLeft="4px solid "+(f.difference>0?"#39966d":"#b84b4b");p.style.paddingLeft="8px";}
  }
  }
  }
