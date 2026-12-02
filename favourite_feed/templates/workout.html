@@ -13,18 +13,18 @@
 {% for name, group, instruction in exercises %}
 {% set i=loop.index0 %}{% set saved=current.get(i) %}{% set last=previous.get(i) %}{% set values=saved or last %}
 <details {% if i==active %}open{% endif %} {% if saved and saved.done %}class="completed"{% endif %}>
-<summary>{{ '✓' if saved and saved.done else loop.index ~ '.' }} {{ name }}{% if saved and saved.done %} · {{ saved.weight|round(2) }} kg{% endif %}</summary>
+<summary>{{ '✓' if saved and saved.done else loop.index ~ '.' }} {{ name }}{% if saved and saved.done %} · {% if i==hold_exercise %}{{ saved.reps }} sec{% else %}{{ saved.weight|round(2) }} kg{% endif %}{% endif %}</summary>
 <p><strong>{{ group }}</strong> · {{ instruction }}</p>{% if images[i] %}<img class="exercise-demo" src="{{ images[i] }}" alt="{{ name }} demonstration" loading="lazy" width="400" height="400"><small>Demonstration: <a href="https://www.healthline.com/health/dumbbell-exercises-for-arms">Healthline</a></small>{% else %}<p>Bodyweight exercise. Enter 0 kg unless using additional weight.</p>{% endif %}
-{% if last %}<p>Last workout: {{ last.weight|round(2) }} kg · {{ last.sets }} × {{ last.reps }} ({{ last.day }})</p>{% endif %}
+{% if last %}<p>Last workout: {{ last.weight|round(2) }} kg · {% if i==hold_exercise %}{{ last.reps }} seconds per hold{% else %}{{ last.sets }} × {{ last.reps }}{% endif %} ({{ last.day }})</p>{% endif %}
 <form method="post"><input type="hidden" name="exercise" value="{{ i }}">
-<div class="workout-fields"><label>{{ "Added weight (kg)" if not images[i] else "Weight (kg)" }}<input name="weight" type="number" min="0" max="500" step="any" value="{{ values.weight if values else (0 if not images[i] else '') }}" required></label><label>Sets<input name="sets" type="number" min="1" max="100" value="{{ values.sets if values else 2 }}" required></label><label>Reps / set<input name="reps" type="number" min="1" max="1000" value="{{ values.reps if values else 10 }}" required></label></div>
+<div class="workout-fields"><label>{{ "Added weight (kg)" if not images[i] else "Weight (kg)" }}<input name="weight" type="number" min="0" max="500" step="any" value="{{ values.weight if values else (0 if not images[i] else '') }}" required></label><label>Sets<input name="sets" type="number" min="1" max="100" value="{{ values.sets if values else 2 }}" required></label><label>{{ "Seconds / hold" if i==hold_exercise else "Reps / set" }}<input name="reps" type="number" min="1" max="1000" value="{{ values.reps if values else 10 }}" required></label></div>
 <div class="set-ticks" data-checked='{{ checked.get(i, [])|tojson }}'>
 {% for n in range(1, (values.sets if values else 2)+1) %}<label><input type="checkbox" name="completed_set" value="{{ n }}" {% if n in checked.get(i,[]) %}checked{% endif %}>Set {{ n }}</label>{% endfor %}
 </div><button name="done" value="0">Save set progress</button>
 <button name="done" value="1">✓ Complete all &amp; next</button>
 </form></details>{% endfor %}
 <h2>Workout history</h2>
-{% if history %}<div style="overflow-x:auto"><table><thead><tr><th>Date</th><th>Exercise</th><th>kg</th><th>Sets × reps</th></tr></thead><tbody>{% for row in history %}<tr><td>{{ row.day }}</td><td>{{ exercises[row.exercise][0] }}</td><td>{{ row.weight|round(2) }}</td><td>{{ row.sets }} × {{ row.reps }}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p>Previous completed exercises will appear here.</p>{% endif %}
+{% if history %}<div style="overflow-x:auto"><table><thead><tr><th>Date</th><th>Exercise</th><th>kg</th><th>Sets × reps / seconds</th></tr></thead><tbody>{% for row in history %}<tr><td>{{ row.day }}</td><td>{{ exercises[row.exercise][0] }}</td><td>{{ row.weight|round(2) }}</td><td>{{ row.sets }} × {{ row.reps }}{% if row.exercise==hold_exercise %} sec{% endif %}</td></tr>{% endfor %}</tbody></table></div>{% else %}<p>Previous completed exercises will appear here.</p>{% endif %}
 <p>One workout per UK calendar day. Logs are stored on this dashboard's server; anyone with access to the dashboard can view them.</p>
 </main><script>
 for(const form of document.querySelectorAll('.workout details form')){
