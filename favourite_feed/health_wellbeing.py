@@ -23,6 +23,7 @@ def compare_wellbeing(today, days, read_day, ongoing=(), experiment=None):
         v = e.get("answer")
         return False if v == "No" else True if v == "Yes" and kind in e.get("detail", "").split(", ") else None
     factors = [
+        ("Sleep quality", "Difficulty sleeping / insomnia", 0, lambda e: None if e.get("answer") is None else e["answer"] in ("None","Mild"), "Moderate / severe insomnia", "None / mild insomnia"),
         ("Alcohol", "Did you drink alcohol yesterday?", 1, binary, "No alcohol", "Alcohol"),
         ("Socialising", "Did you socialise yesterday?", 1, social, "No socialising", "Socialising"),
         ("Exercise", "Did you exercise today?", 0, binary, "No exercise", "Exercise"),
@@ -50,7 +51,7 @@ def compare_wellbeing(today, days, read_day, ongoing=(), experiment=None):
                 continue
             findings = []
             for outcome, scores in outcomes.items():
-                if q == outcome or (lag == 0 and outcome == "Did you wake up refreshed?" and name != "Sleep duration"):
+                if q == outcome or (lag == 0 and outcome == "Did you wake up refreshed?" and name not in ("Sleep duration","Sleep quality")):
                     continue
                 a,b = [],[]
                 halves = [[[], []], [[], []]]
@@ -61,15 +62,15 @@ def compare_wellbeing(today, days, read_day, ongoing=(), experiment=None):
                     if value is not None and g is not None:
                         (b if g else a).append(value)
                         halves[int(i >= days//2)][int(g)].append(value)
-                if len(a)<5 or len(b)<5:
+                if not a or not b:
                     continue
                 delta = mean(b)-mean(a)
                 binary_outcome = max(scores.values()) == 1
                 threshold = .15 if binary_outcome else .5
-                if abs(delta) >= threshold:
+                if True:
                     differences = [mean(h[1])-mean(h[0]) if min(map(len,h))>=5 else None for h in halves]
                     consistency = "Insufficient split-period data" if None in differences else "Repeated direction" if all(d*delta>0 and abs(d)>=threshold for d in differences) else "Conflicting direction" if differences[0]*differences[1]<0 else "Not repeated at threshold"
-                    findings.append({"consistency":consistency,"outcome":outcome,"difference":round(delta*(100 if binary_outcome else 1),2),
+                    findings.append({"consistency":consistency,"limited":min(len(a),len(b))<5,"notable":min(len(a),len(b))>=5 and abs(delta)>=threshold,"a_value":round(mean(a)*(100 if binary_outcome else 1),2),"b_value":round(mean(b)*(100 if binary_outcome else 1),2),"outcome":outcome,"difference":round(delta*(100 if binary_outcome else 1),2),
                                      "unit":"percentage points" if binary_outcome else "rating points",
                                      "a_n":len(a),"b_n":len(b)})
             if findings:
@@ -79,16 +80,14 @@ def compare_wellbeing(today, days, read_day, ongoing=(), experiment=None):
         for outcome,scores in outcomes.items():
             a = [scores[v] for d in before if (v:=entry(d,outcome).get("answer")) in scores]
             b = [scores[v] for d in after if (v:=entry(d,outcome).get("answer")) in scores]
-            if min(len(a),len(b))<5:
+            if not a or not b:
                 continue
             delta = mean(b)-mean(a)
             binary = max(scores.values())==1
-            if abs(delta)<(.15 if binary else .5):
-                continue
-            findings.append({"outcome":outcome,"difference":round(delta*(100 if binary else 1),2),
+            findings.append({"limited":min(len(a),len(b))<5,"notable":min(len(a),len(b))>=5 and abs(delta)>=(.15 if binary else .5),"a_value":round(mean(a)*(100 if binary else 1),2),"b_value":round(mean(b)*(100 if binary else 1),2),"outcome":outcome,"difference":round(delta*(100 if binary else 1),2),
                              "unit":"percentage points" if binary else "rating points",
                              "a_n":len(a),"b_n":len(b),"consistency":"Single before/after comparison"})
-        if findings:
+        if True:
             rows.append({"factor":name,"lag":None,"baseline":baseline,"group":group,"findings":findings})
     for item in ongoing:
         if item["category"] not in ("Medication","Supplement"):
