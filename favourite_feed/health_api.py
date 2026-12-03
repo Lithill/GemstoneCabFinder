@@ -178,6 +178,21 @@ def exercise(day):
     return jsonify(backup_ok=_backup_after_write(path))
 
 
+def _combined_exercise(day, path):
+    from favourite_feed.health_exercise import KEY
+    from favourite_feed.health_entries import get_many_validated
+    from favourite_feed.health_vault import get
+    log = get(day, KEY, path=path)
+    if log and (log["rest"] or log["sessions"]):
+        return log
+    entry = get_many_validated(day, ["Did you exercise today?"], path=path).get("Did you exercise today?", {})
+    if entry.get("answer") == "Yes":
+        return {"rest": False, "sessions": [{"activity": "Other"}]}
+    if entry.get("answer") == "No":
+        return {"rest": True, "sessions": []}
+    return None
+
+
 @health_api.get("/exercise-impact/<int:days>/<int:lag>")
 # Compare recorded exercise and rest days with symptom outcomes at the selected delay.
 def exercise_impact(days, lag):
@@ -187,7 +202,7 @@ def exercise_impact(days, lag):
         abort(400)
     path = _vault_path()
     return jsonify(compare_exercise(date.today(), days, lag,
-        lambda d: get(d, KEY, path=path),
+        lambda d: _combined_exercise(d, path),
         lambda d: read_diary_offline(d, path=path)))
 
 
