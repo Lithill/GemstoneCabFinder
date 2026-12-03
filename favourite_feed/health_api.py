@@ -533,5 +533,17 @@ def wellbeing_patterns(days):
         except ValueError:
             abort(400)
     ongoing = (get(KEY_DAY, KEY_QUESTION, path=path) or {}).get("items", [])
+    def read_wellbeing_day(d):
+        from favourite_feed.health_exercise import KEY
+        answers = get_many_validated(d, QUESTIONS, path=path)
+        log = get(d, KEY, path=path)
+        if log and (log["rest"] or log["sessions"]):
+            old = answers.get("Did you exercise today?", {})
+            if log["rest"]:
+                answers["Did you exercise today?"] = {"answer": "No"}
+            else:
+                answers["Did you exercise today?"] = {"answer": "Yes",
+                    "detail": old.get("detail", "") if old.get("answer") == "Yes" else ""}
+        return answers
     return jsonify(rows=compare_wellbeing(today, days,
-        lambda d: get_many_validated(d, QUESTIONS, path=path), ongoing, experiment))
+        read_wellbeing_day, ongoing, experiment))
