@@ -545,5 +545,29 @@ def wellbeing_patterns(days):
                 answers["Did you exercise today?"] = {"answer": "Yes",
                     "detail": old.get("detail", "") if old.get("answer") == "Yes" else ""}
         return answers
+    from functools import lru_cache
+    from statistics import mean
+    read_wellbeing_day = lru_cache(maxsize=None)(read_wellbeing_day)
+    metrics = []
+    scales = {"severity": {"None":0,"Mild":1,"Moderate":2,"Severe":3},
+              "sleep": {"None":0,"Mild":1,"Moderate":2,"Severe":3},
+              "mood": {"Very low":0,"Low":1,"Neutral":2,"Good":3,"Very good":4},
+              "connection": {"Not at all":0,"Slightly":1,"Moderately":2,"Very":3}}
+    for q, kind in QUESTIONS.items():
+        scale = scales.get(kind)
+        if q == "Did you wake up refreshed?":
+            scale = {"Yes":100,"No":0}
+        if scale is None:
+            continue
+        buckets = {}
+        for i in range(days-1,-1,-1):
+            d = today-timedelta(days=i)
+            value = scale.get(read_wellbeing_day(d.isoformat()).get(q,{}).get("answer"))
+            if value is not None:
+                buckets.setdefault(d.strftime("%Y-%m"),[]).append(value)
+        values = [v for b in buckets.values() for v in b]
+        metrics.append({"question":q,"n":len(values),"mean":round(mean(values),2) if values else None,
+                        "max":max(scale.values()),"lower_better":kind in ("severity","sleep"),
+                        "months":[{"month":m,"value":round(mean(v),2),"n":len(v)} for m,v in buckets.items()]})
     return jsonify(rows=compare_wellbeing(today, days,
-        read_wellbeing_day, ongoing, experiment))
+        read_wellbeing_day, ongoing, experiment), metrics=metrics)
