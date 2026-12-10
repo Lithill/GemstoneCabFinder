@@ -133,7 +133,8 @@ def index():
             "longest": max(intervals) if intervals else None}
     # Pass plant records, care advice and calculated guidance to the page template.
     return render_template("plants.html", entries=entries, care=CARE, species=list(CARE),
-                           today=today.isoformat(), season=season, temperature=temperature, guides=guides)
+                           today=today.isoformat(), season=season, temperature=temperature, guides=guides,
+                           selected_plant=request.args.get('plant', type=int))
 
 
 @plants.post("/plants/temperature")
@@ -221,4 +222,4 @@ def record_moisture(plant_id):
                 VALUES (?,?,?,?) ON CONFLICT(plant_id,checked_on) DO UPDATE SET
                 moisture=excluded.moisture, recorded_at=excluded.recorded_at""",
                 (plant_id,day,moisture,datetime.now(timezone.utc).isoformat()))
-    return redirect(url_for("plants.index")+"#plant-"+str(plant_id), code=303)
+    return redirect(url_for("plants.index", plant=plant_id), code=303)
