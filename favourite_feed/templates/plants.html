@@ -25,7 +25,7 @@
 </style></head><body>
 <header><h1>🌿 Houseplant care</h1><nav><a href="/dashboard">Dashboard</a><a href="/">Gemstone feed</a></nav></header>
 <main class="plants">
-{% set selected = selected_plant if selected_plant in entries|map(attribute="id")|list else none %}
+{% set selected = selected_plant %}
 <section id="plant-overview"{% if selected is not none %} hidden{% endif %}>
 {# Map species names to their local photograph filenames. #}{% set photo_files = {
 "Money tree":"money-tree.jpg",
@@ -48,7 +48,7 @@
 } %}
 {# Render a clickable tile for each plant; the image error handler supplies a fallback icon. #}<div class="plant-grid">
 {% for plant in entries %}
-<a class="plant-tile" href="{{ url_for('plants.index', plant=plant.id) }}">
+<a class="plant-tile" href="{{ url_for('plants.detail', plant_id=plant.id) }}">
 <span class="plant-photo" role="img" aria-label="Picture of {{ plant.species }}"><img src="{{ url_for('static', filename='plants/' ~ photo_files[plant.species]) }}" alt="{{ plant.species }} plant" loading="lazy" onerror="this.hidden=true;this.parentNode.append('🌿')"></span>
 <span class="plant-tile-name">{{ plant.name }}</span>
 </a>
@@ -87,16 +87,18 @@
 </article>
 {% endfor %}
 </main>
+{% if selected is none %}
 <script>
-// Synchronise the overview and detail visibility with the URL fragment, including browser back navigation.
-function showPlantView(){
-  const cards = Array.from(document.querySelectorAll(".plant-detail"));
-  const selected = new URLSearchParams(window.location.search).get("plant");
-  const detail = cards.find(card => card.id === window.location.hash.slice(1)) ||
-    (!window.location.hash && cards.find(card => card.id === "plant-" + selected));
-  document.getElementById("plant-overview").hidden = !detail;
-  cards.forEach(card => { card.hidden = card !== detail; });
+// Support old bookmarked fragment links, without overriding server-rendered detail pages.
+function openLegacyPlant(){
+  const card = document.getElementById(window.location.hash.slice(1));
+  if (card && card.classList.contains("plant-detail")) {
+    const id = card.id.slice(6);
+    window.location.replace({{ url_for('plants.index')|tojson }} + "/" + id);
+  }
 }
-window.addEventListener("hashchange",showPlantView);showPlantView();
+window.addEventListener("hashchange", openLegacyPlant);
+openLegacyPlant();
 </script>
+{% endif %}
 </body></html>
