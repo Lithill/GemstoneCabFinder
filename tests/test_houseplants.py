@@ -39,6 +39,23 @@ class HouseplantTests(unittest.TestCase):
                 with closing(module.connection()) as conn:
                     self.assertEqual(conn.execute("SELECT COUNT(*) FROM houseplants").fetchone()[0], 16)
 
+    def test_money_tree_tile_opens_detail(self):
+        with TemporaryDirectory() as temp, patch.object(module, "DB_PATH", Path(temp)/"plants.db"):
+            client = app.test_client()
+            overview = client.get("/plants")
+            with closing(module.connection()) as conn:
+                plant_id = conn.execute("SELECT id FROM houseplants WHERE name='Money tree'").fetchone()[0]
+            path = f"/plants/{plant_id}"
+            self.assertIn(f'href="{path}"'.encode(), overview.data)
+            detail = client.get(path)
+            self.assertEqual(detail.status_code, 200)
+            self.assertIn(b'id="plant-overview" hidden', detail.data)
+            self.assertIn(f'id="plant-{plant_id}">'.encode(), detail.data)
+            self.assertIn(b"<h2>Money tree</h2>", detail.data)
+            self.assertIn(b'href="/plants">Return to plants', detail.data)
+            self.assertEqual(client.get("/plants/99999").status_code, 404)
+            self.assertIn(b'id="plant-overview">', client.get("/plants").data)
+
     def test_moisture_and_history(self):
         with TemporaryDirectory() as temp, patch.object(module, "DB_PATH", Path(temp)/"plants.db"):
             client = app.test_client()
@@ -49,7 +66,7 @@ class HouseplantTests(unittest.TestCase):
             for state in ("Wet","Moist"):
                 response = client.post("/plants/1/moisture", data={"checked_on":"2020-01-12","moisture":state}, headers=headers, base_url="https://localhost")
                 self.assertEqual(response.status_code,303)
-                self.assertTrue(response.location.endswith("/plants?plant=1"))
+                self.assertTrue(response.location.endswith("/plants/1"))
                 page = client.get(response.location, base_url="https://localhost")
                 self.assertEqual(page.status_code, 200)
                 self.assertIn(b'id="plant-overview" hidden', page.data)
