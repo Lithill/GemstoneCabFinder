@@ -20,12 +20,13 @@
 .plant-tile-name{display:block;padding:.65rem .3rem;font-weight:700}
 .plant-card{scroll-margin-top:1rem}
 .note{color:#555}.plant-card details{margin:.7rem 0}.plant-card summary{cursor:pointer;font-weight:bold}
-/* Use the URL fragment to show a selected plant and hide the overview. */
-.plant-detail{display:none}.plant-detail:target{display:block}.plants:has(.plant-detail:target) #plant-overview{display:none}.return-plants{display:inline-block;padding:.65rem;border:1px solid #888;border-radius:8px;color:inherit;text-decoration:none}.plant-detail form button{background:#176b45;color:white;border:1px solid #176b45}
+/* The server selects the plant; hidden cards stay out of the layout. */
+ .plant-detail[hidden],#plant-overview[hidden]{display:none}.return-plants{display:inline-block;padding:.65rem;border:1px solid #888;border-radius:8px;color:inherit;text-decoration:none}.plant-detail form button{background:#176b45;color:white;border:1px solid #176b45}
 </style></head><body>
 <header><h1>🌿 Houseplant care</h1><nav><a href="/dashboard">Dashboard</a><a href="/">Gemstone feed</a></nav></header>
 <main class="plants">
-<section id="plant-overview">
+{% set selected = selected_plant if selected_plant in entries|map(attribute="id")|list else none %}
+<section id="plant-overview"{% if selected is not none %} hidden{% endif %}>
 {# Map species names to their local photograph filenames. #}{% set photo_files = {
 "Money tree":"money-tree.jpg",
 "Button fern":"button-fern.jpg",
@@ -47,7 +48,7 @@
 } %}
 {# Render a clickable tile for each plant; the image error handler supplies a fallback icon. #}<div class="plant-grid">
 {% for plant in entries %}
-<a class="plant-tile" href="#plant-{{ plant.id }}">
+<a class="plant-tile" href="{{ url_for('plants.index', plant=plant.id) }}">
 <span class="plant-photo" role="img" aria-label="Picture of {{ plant.species }}"><img src="{{ url_for('static', filename='plants/' ~ photo_files[plant.species]) }}" alt="{{ plant.species }} plant" loading="lazy" onerror="this.hidden=true;this.parentNode.append('🌿')"></span>
 <span class="plant-tile-name">{{ plant.name }}</span>
 </a>
@@ -55,7 +56,7 @@
 </div>
 </section>
 {% for plant in entries %}
-{# Render individual details using the plant ID as the fragment target. #}<article class="plant-card plant-detail" id="plant-{{ plant.id }}">
+{# Render individual details using the plant ID as the fragment target. #}<article class="plant-card plant-detail" id="plant-{{ plant.id }}"{% if selected != plant.id %} hidden{% endif %}>
 <h2>{{ plant.name }}</h2><p class="note">{{ plant.species }}</p>
 {# Display the last recorded watering date and elapsed days supplied by Python. #}<p><strong>Last watered:</strong> {{ plant.last_watered or 'Not recorded yet' }}{% if guides[plant.id].days_since is not none %} ({{ guides[plant.id].days_since }} day{% if guides[plant.id].days_since != 1 %}s{% endif %} ago){% endif %}</p>
 <p><strong>When to check:</strong> {{ guides[plant.id].guidance }}.</p>
@@ -79,7 +80,7 @@
 <ul>{% for day in guides[plant.id].watering %}<li>{{ day }}</li>{% else %}<li>No watering dates recorded yet.</li>{% endfor %}</ul></details>
 {# Submit today's date to the watering endpoint for this plant; the return link only changes the view. #}<form method="post" action="{{ url_for('plants.water',plant_id=plant.id) }}">
 <input type="hidden" name="watered_on" value="{{ today }}">
-<a class="return-plants" href="#plant-overview">Return to plants</a>
+<a class="return-plants" href="{{ url_for('plants.index') }}">Return to plants</a>
 <button type="submit">Watered</button>
 </form>
 
@@ -88,7 +89,14 @@
 </main>
 <script>
 // Synchronise the overview and detail visibility with the URL fragment, including browser back navigation.
-function showPlantView(){const detail=document.querySelector(".plant-detail:target");document.getElementById("plant-overview").style.display=detail?"none":"";document.querySelectorAll(".plant-detail").forEach(card=>{card.style.display=card===detail?"block":"none";});if(detail)window.scrollTo(0,0);}
+function showPlantView(){
+  const cards = Array.from(document.querySelectorAll(".plant-detail"));
+  const selected = new URLSearchParams(window.location.search).get("plant");
+  const detail = cards.find(card => card.id === window.location.hash.slice(1)) ||
+    (!window.location.hash && cards.find(card => card.id === "plant-" + selected));
+  document.getElementById("plant-overview").hidden = !detail;
+  cards.forEach(card => { card.hidden = card !== detail; });
+}
 window.addEventListener("hashchange",showPlantView);showPlantView();
 </script>
 </body></html>
