@@ -88,6 +88,16 @@ def protected(fn):
 @protected
 # Load the plant list and most recent recorded watering date for each plant.
 def index():
+    return render_plants(request.args.get("plant", type=int))
+
+
+@plants.get("/plants/<int:plant_id>")
+@protected
+def detail(plant_id):
+    return render_plants(plant_id, require_plant=True)
+
+
+def render_plants(selected_plant=None, require_plant=False):
     with closing(connection()) as conn:
         entries = conn.execute("""SELECT p.*, (SELECT MAX(watered_on) FROM plant_watering w WHERE w.plant_id=p.id) AS last_watered
                                   FROM houseplants p ORDER BY p.name COLLATE NOCASE, p.id""").fetchall()
@@ -98,6 +108,10 @@ def index():
             watering[row["plant_id"]].append(row["watered_on"])
         for row in conn.execute("SELECT * FROM plant_moisture ORDER BY checked_on DESC"):
             moisture[row["plant_id"]].append(row)
+    if selected_plant not in {plant["id"] for plant in entries}:
+        if require_plant:
+            abort(404)
+        selected_plant = None
     today = date.today()
     # Use April through September as spring/summer and the remaining months as autumn/winter.
     season = "spring/summer" if 4 <= today.month <= 9 else "autumn/winter"
@@ -134,7 +148,7 @@ def index():
     # Pass plant records, care advice and calculated guidance to the page template.
     return render_template("plants.html", entries=entries, care=CARE, species=list(CARE),
                            today=today.isoformat(), season=season, temperature=temperature, guides=guides,
-                           selected_plant=request.args.get('plant', type=int))
+                           selected_plant=selected_plant)
 
 
 @plants.post("/plants/temperature")
@@ -222,4 +236,4 @@ def record_moisture(plant_id):
                 VALUES (?,?,?,?) ON CONFLICT(plant_id,checked_on) DO UPDATE SET
                 moisture=excluded.moisture, recorded_at=excluded.recorded_at""",
                 (plant_id,day,moisture,datetime.now(timezone.utc).isoformat()))
-    return redirect(url_for("plants.index", plant=plant_id), code=303)
+    return redirect(url_for("plants.detail", plant_id=plant_id), code=303)
