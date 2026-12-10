@@ -49,6 +49,14 @@ class HouseplantTests(unittest.TestCase):
             for state in ("Wet","Moist"):
                 response = client.post("/plants/1/moisture", data={"checked_on":"2020-01-12","moisture":state}, headers=headers, base_url="https://localhost")
                 self.assertEqual(response.status_code,303)
+                self.assertTrue(response.location.endswith("/plants?plant=1"))
+                page = client.get(response.location, base_url="https://localhost")
+                self.assertEqual(page.status_code, 200)
+                self.assertIn(b'id="plant-overview" hidden', page.data)
+                self.assertIn(b'id="plant-1">', page.data)
+                self.assertIn(b'id="plant-2" hidden', page.data)
+                self.assertIn(("Latest check: 2020-01-12 — " + state).encode(), page.data)
+            self.assertIn(b'id="plant-overview">', client.get("/plants?plant=99999").data)
             with closing(module.connection()) as conn:
                 self.assertEqual(conn.execute("SELECT moisture FROM plant_moisture").fetchone()[0],"Moist")
                 self.assertEqual(conn.execute("SELECT COUNT(*) FROM plant_moisture").fetchone()[0],1)
