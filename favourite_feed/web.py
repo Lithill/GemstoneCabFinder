@@ -32,6 +32,14 @@ def prevent_stale_feed(response):
     return response
 
 
+@app.get("/wellbeing-support")
+def wellbeing_support():
+    """A local-only, non-recording autistic wellbeing decision aid."""
+    response = app.make_response(render_template("wellbeing_support.html"))
+    response.headers["Content-Security-Policy"] = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'"
+    return response
+
+
 @app.get("/symptom-tracker")
 def symptom_tracker():
     """Read-only prototype: no health data is accepted or stored."""
