@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#edf3ef">
+<title>Autistic Wellbeing Support</title>
+<link rel="stylesheet" href="{{ url_for('static',filename='feed.css') }}">
+<link rel="stylesheet" href="{{ url_for('static',filename='wellbeing_support.css') }}">
+</head>
+<body>
+<header><h1>Autistic Wellbeing Support</h1><nav><a href="/dashboard">Dashboard</a><a href="/">Gemstone Feed</a></nav></header>
+<main class="wellbeing-tool">
+<p class="wb-intro">A gentle check-in to help you work out what might help right now. You do not need to answer everything or do anything perfectly.</p>
+<div class="wb-reassurance">You are not failing. Your needs are real. Start with one small thing.</div>
+<section class="wb-panel" aria-labelledby="basics-title">
+<h2 id="basics-title">1. Check your basic needs</h2>
+<p>Is any of this true right now? Tick anything that needs attention.</p>
+<div class="wb-checklist" id="basic-needs">
+<label><input type="checkbox" value="Drink some water or another comfortable drink"> I might be thirsty</label>
+<label><input type="checkbox" value="Eat something manageable and familiar"> I might be hungry</label>
+<label><input type="checkbox" value="Add or remove a layer, or adjust the room temperature"> I am too cold or too hot</label>
+<label><input type="checkbox" value="Adjust, loosen or change uncomfortable clothes"> My clothes or skin feel uncomfortable</label>
+<label><input type="checkbox" value="Dim the lights, close curtains or put on sunglasses"> It is too bright</label>
+<label><input type="checkbox" value="Reduce noise, use earplugs or headphones, or move somewhere quieter"> It is too loud</label>
+<label><input type="checkbox" value="Moisturise or gently wash and dry my hands"> My hands feel too dry or uncomfortable</label>
+<label><input type="checkbox" value="Check whether I need the toilet, rest, pain relief or a prescribed medication"> I may have another body need</label>
+</div>
+<div class="wb-actions"><button type="button" class="wb-primary" id="show-needs">Show my small next steps</button></div>
+<div id="needs-results" class="wb-results" aria-live="polite" hidden></div>
+</section>
+<section class="wb-panel" aria-labelledby="signals-title">
+<h2 id="signals-title">2. What are you noticing?</h2>
+<p>Choose one or more. It is okay if you are not sure.</p>
+<div class="wb-options" id="signal-options">
+<button type="button" data-signal="vestibular" aria-pressed="false"><span aria-hidden="true">🌊</span><strong>Movement &amp; balance</strong><small>Restless, fidgety, dizzy, unsteady, seeking movement</small></button>
+<button type="button" data-signal="proprioceptive" aria-pressed="false"><span aria-hidden="true">🧱</span><strong>Pressure &amp; body awareness</strong><small>Clenching, stomping, poor coordination, craving pressure</small></button>
+<button type="button" data-signal="sensory" aria-pressed="false"><span aria-hidden="true">🎧</span><strong>Sensory overload</strong><small>Sound, light, touch, smell or too much information</small></button>
+<button type="button" data-signal="interoception" aria-pressed="false"><span aria-hidden="true">🫧</span><strong>Hard to read body signals</strong><small>Unsure whether tired, hungry, thirsty, in pain or needing the toilet</small></button>
+<button type="button" data-signal="emotional" aria-pressed="false"><span aria-hidden="true">💗</span><strong>Emotional overwhelm</strong><small>Anxious, stuck, tearful, irritable, close to shutdown or meltdown</small></button>
+<button type="button" data-signal="recovery" aria-pressed="false"><span aria-hidden="true">🌱</span><strong>After a difficult moment</strong><small>Drained after masking, overload, shutdown or meltdown</small></button>
+</div>
+<div class="wb-actions"><button type="button" class="wb-primary" id="show-support">Show ideas that might help</button><button type="button" id="overwhelmed">I can't think — help me start</button></div>
+<div id="support-results" class="wb-results" aria-live="polite" hidden></div>
+</section>
+<section class="wb-panel wb-note">
+<h2>A gentle reminder</h2>
+<p>These are ideas, not instructions or a diagnosis. Sensory needs vary and can change. Try one thing at a time, keep it comfortable, and stop if it makes you feel worse.</p>
+<p>If you are dizzy or unsteady, avoid spinning, inversions, head movements or anything that risks a fall. Weighted items and deep pressure should always feel comfortable and be easy to move away from. Never use pressure that restricts breathing or movement.</p>
+<p>If symptoms are new, severe, persistent or medically worrying, consider getting medical advice. This toolkit is not a substitute for urgent help.</p>
+</section>
+<div class="wb-footer-actions"><button type="button" id="start-over">Start again</button><a href="/dashboard">Back to dashboard</a></div>
+</main>
+<script src="{{ url_for('static',filename='wellbeing_support.js') }}" defer></script>
+</body></html>
